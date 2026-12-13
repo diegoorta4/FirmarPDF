@@ -4,6 +4,8 @@
     <PackageReference Include="PDFsharp" Version="6.2.4" />
     <!-- Overrides the older version PDFsharp asks for, which has known advisories. -->
     <PackageReference Include="System.Security.Cryptography.Pkcs" Version="10.0.14" />
+    <!-- Encrypts the saved signatures for the current Windows user. -->
+    <PackageReference Include="System.Security.Cryptography.ProtectedData" Version="10.0.14" />
     <!-- 5.3+ needs SkiaSharp 4, which conflicts with Avalonia 12.1. -->
     <PackageReference Include="PDFtoImage" Version="5.2.1" />
     <!-- Only reads which fonts a document uses. -->

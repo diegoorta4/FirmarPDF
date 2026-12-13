@@ -38,7 +38,9 @@ La firma es **visual**: es un dibujo sobre la página, no una firma con certific
 
 ## Dónde se guarda tu firma
 
-En `%LOCALAPPDATA%\FirmaPDF\signatures.json`, sin cifrar. Quien tenga acceso a tu usuario de Windows puede leerla.
+En `%LOCALAPPDATA%\FirmaPDF\signatures.dat`, cifrada por Windows para tu usuario. Otro usuario, u otro ordenador, no puede abrir una copia de ese archivo. No protege frente a alguien que use tu ordenador con tu sesión abierta, ni frente a un virus.
+
+Si cambias de ordenador o reinstalas Windows, tendrás que crear la firma de nuevo.
 
 ## Desarrollo
 
@@ -117,7 +119,9 @@ The signature is **visual**: it is a drawing on the page, not a signature backed
 
 ## Where your signature is stored
 
-In `%LOCALAPPDATA%\FirmaPDF\signatures.json`, unencrypted. Anyone with access to your Windows account can read it.
+In `%LOCALAPPDATA%\FirmaPDF\signatures.dat`, encrypted by Windows for your user account. Another user, or another computer, cannot open a copy of that file. It does not protect you from someone using your computer while you are signed in, or from malware.
+
+If you change computers or reinstall Windows, you will have to create your signature again.
 
 ## Development
 

@@ -2,7 +2,7 @@
   <PropertyGroup>
     <OutputType>WinExe</OutputType>
     <AssemblyName>FirmaPDF</AssemblyName>
-    <Version>1.0.0</Version>
+    <Version>1.1.0</Version>
     <Product>FirmaPDF</Product>
     <AssemblyTitle>FirmaPDF</AssemblyTitle>
     <Company>Diego Orta</Company>

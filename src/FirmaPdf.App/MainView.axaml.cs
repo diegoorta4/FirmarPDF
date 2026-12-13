@@ -1,3 +1,4 @@
+using System.Security.Cryptography;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input;
@@ -409,7 +410,7 @@ public sealed partial class MainView : UserControl
         {
             _store.Save(signatures);
         }
-        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException or CryptographicException)
         {
             ShowStatus("SignatureNotSaved", e.Message);
         }
