@@ -40,6 +40,7 @@
   "Result": "Resultat",
   "ChooseImage": "Tria una imatge…",
   "Intensity": "Intensitat",
+  "IntensityHint": "Intensitat: apuja-la si falten trossos de la signatura; abaixa-la si surten taques o ombres.",
   "TypeName": "Escriu el teu nom",
   "Color": "Color",
   "Cancel": "Cancel·la",

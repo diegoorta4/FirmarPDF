@@ -40,6 +40,7 @@
   "Result": "Resultado",
   "ChooseImage": "Elegir imagen…",
   "Intensity": "Intensidad",
+  "IntensityHint": "Intensidad: súbela si a la firma le faltan trozos; bájala si salen manchas o sombras.",
   "TypeName": "Escribe tu nombre",
   "Color": "Color",
   "Cancel": "Cancelar",

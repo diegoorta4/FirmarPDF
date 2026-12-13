@@ -2,24 +2,37 @@ using SkiaSharp;
 
 namespace FirmaPdf.Core.Drawing;
 
-/// <summary>Takes the ink of a signature out of a photo or scan and leaves the paper transparent.</summary>
-public static class PhotoSignature
+/// <summary>
+/// Takes the ink of a signature out of a photo or scan and leaves the paper transparent. The photo
+/// is read once, so trying other settings is quick.
+/// </summary>
+public sealed class PhotoSignature : IDisposable
 {
     private const int MaxSide = 1400;
     private const int PreviewSide = 1000;
+    // Enough for a signature far from the camera, without keeping the largest photos in memory.
+    private const int StoredSide = 4000;
+
+    private readonly Lock _lock = new();
+    private readonly SKBitmap _photo;
+    private bool _disposed;
+
+    private PhotoSignature(SKBitmap photo) => _photo = photo;
+
+    /// <summary>Reads a picture file (PNG, JPG, WEBP, BMP…). Returns null if it isn't one.</summary>
+    public static PhotoSignature? Open(byte[] image) => Load(image) is { } photo ? new(photo) : null;
 
     /// <summary>
     /// Extracts the signature and crops it. Each pixel is compared with the paper around it, so
     /// shadows and uneven light don't end up as ink.
     /// </summary>
-    /// <param name="image">A picture file (PNG, JPG, WEBP, BMP…).</param>
     /// <param name="ink">Colour given to the signature.</param>
     /// <param name="sensitivity">From 0 (only dark ink) to 1 (faint ink too).</param>
     /// <param name="crop">The part of the upright photo to use, in fractions from 0 to 1, or null for all of it.</param>
-    /// <returns>The signature, or null if the file isn't a picture or no ink was found.</returns>
-    public static RasterArtwork? Extract(byte[] image, InkColor ink, double sensitivity = 0.5, RectD? crop = null)
+    /// <returns>The signature, or null if no ink was found.</returns>
+    public RasterArtwork? Extract(InkColor ink, double sensitivity = 0.5, RectD? crop = null)
     {
-        using var bitmap = Load(image, crop ?? Whole, MaxSide);
+        using var bitmap = Part(crop ?? new(0, 0, 1, 1), MaxSide);
         if (bitmap is null) return null;
         int w = bitmap.Width, h = bitmap.Height;
         var pixels = bitmap.Pixels;
@@ -42,15 +55,40 @@ public static class PhotoSignature
         return new(png.ToArray(), found.Width, found.Height, ink.ToHex());
     }
 
-    /// <summary>The photo upright and small enough for the screen, as a PNG, or null if it isn't a picture.</summary>
-    public static byte[]? Preview(byte[] image)
+    /// <summary>The photo upright and small enough for the screen, as a PNG.</summary>
+    public byte[]? Preview()
     {
-        using var bitmap = Load(image, Whole, PreviewSide);
+        using var bitmap = Part(new(0, 0, 1, 1), PreviewSide);
         using var png = bitmap?.Encode(SKEncodedImageFormat.Png, 100);
         return png?.ToArray();
     }
 
-    private static RectD Whole => new(0, 0, 1, 1);
+    public void Dispose()
+    {
+        // It may still be in use by a calculation in the background.
+        lock (_lock)
+        {
+            _disposed = true;
+            _photo.Dispose();
+        }
+    }
+
+    // Crops before making it smaller, so a signature far from the camera keeps its detail.
+    private SKBitmap? Part(RectD crop, int maxSide)
+    {
+        lock (_lock)
+        {
+            if (_disposed) return null;
+            int left = Pixel(crop.X, _photo.Width - 1), right = Pixel(crop.Right, _photo.Width);
+            int top = Pixel(crop.Y, _photo.Height - 1), bottom = Pixel(crop.Bottom, _photo.Height);
+            using var part = new SKBitmap();
+            return _photo.ExtractSubset(part, new SKRectI(left, top, Math.Max(left + 1, right), Math.Max(top + 1, bottom)))
+                ? Shrink(part, maxSide)
+                : null;
+        }
+
+        static int Pixel(double fraction, int size) => Math.Clamp((int)Math.Round(fraction * size), 0, size);
+    }
 
     /// <summary>Paints every pixel of a PNG with one colour and keeps its transparency.</summary>
     public static byte[] Recolor(byte[] png, InkColor ink)
@@ -117,8 +155,7 @@ public static class PhotoSignature
         return new SKRectI(Math.Max(0, left - 2), Math.Max(0, top - 2), Math.Min(w, right + 3), Math.Min(h, bottom + 3));
     }
 
-    // Crops before making it smaller, so a signature far from the camera keeps its detail.
-    private static SKBitmap? Load(byte[] image, RectD crop, int maxSide)
+    private static SKBitmap? Load(byte[] image)
     {
         using var data = SKData.CreateCopy(image);
         using var codec = SKCodec.Create(data);
@@ -127,34 +164,18 @@ public static class PhotoSignature
             codec, new SKImageInfo(codec.Info.Width, codec.Info.Height, SKColorType.Rgba8888, SKAlphaType.Unpremul));
         if (decoded is null) return null;
 
-        var (a, b) = (ToSensor(crop.X, crop.Y, codec.EncodedOrigin), ToSensor(crop.Right, crop.Bottom, codec.EncodedOrigin));
-        int left = Pixel(Math.Min(a.X, b.X), decoded.Width - 1), right = Pixel(Math.Max(a.X, b.X), decoded.Width);
-        int top = Pixel(Math.Min(a.Y, b.Y), decoded.Height - 1), bottom = Pixel(Math.Max(a.Y, b.Y), decoded.Height);
-        using var part = new SKBitmap();
-        if (!decoded.ExtractSubset(part, new SKRectI(left, top, Math.Max(left + 1, right), Math.Max(top + 1, bottom)))) return null;
-
-        var scale = Math.Min(1, (double)maxSide / Math.Max(part.Width, part.Height));
-        int w = Math.Max(1, (int)(part.Width * scale)), h = Math.Max(1, (int)(part.Height * scale));
-        using var resized = part.Resize(
-            new SKImageInfo(w, h, SKColorType.Rgba8888, SKAlphaType.Unpremul),
-            new SKSamplingOptions(SKFilterMode.Linear, SKMipmapMode.Linear));
-        return resized is null ? null : Upright(resized, codec.EncodedOrigin);
-
-        static int Pixel(double fraction, int size) => Math.Clamp((int)Math.Round(fraction * size), 0, size);
+        using var stored = Shrink(decoded, StoredSide);
+        return stored is null ? null : Upright(stored, codec.EncodedOrigin);
     }
 
-    // The same turns as Upright, for a point in fractions of the picture.
-    private static PointD ToSensor(double x, double y, SKEncodedOrigin origin) => origin switch
+    private static SKBitmap? Shrink(SKBitmap source, int maxSide)
     {
-        SKEncodedOrigin.TopRight => new(1 - x, y),
-        SKEncodedOrigin.BottomRight => new(1 - x, 1 - y),
-        SKEncodedOrigin.BottomLeft => new(x, 1 - y),
-        SKEncodedOrigin.LeftTop => new(y, x),
-        SKEncodedOrigin.RightTop => new(y, 1 - x),
-        SKEncodedOrigin.RightBottom => new(1 - y, 1 - x),
-        SKEncodedOrigin.LeftBottom => new(1 - y, x),
-        _ => new(x, y),
-    };
+        var scale = Math.Min(1, (double)maxSide / Math.Max(source.Width, source.Height));
+        int w = Math.Max(1, (int)(source.Width * scale)), h = Math.Max(1, (int)(source.Height * scale));
+        return source.Resize(
+            new SKImageInfo(w, h, SKColorType.Rgba8888, SKAlphaType.Unpremul),
+            new SKSamplingOptions(SKFilterMode.Linear, SKMipmapMode.Linear));
+    }
 
     // Phones save the sensor picture and a tag that says how to turn it.
     private static SKBitmap Upright(SKBitmap source, SKEncodedOrigin origin)

@@ -40,6 +40,7 @@
   "Result": "Ergebnis",
   "ChooseImage": "Bild auswählen…",
   "Intensity": "Intensität",
+  "IntensityHint": "Intensität: erhöhen, wenn Teile der Unterschrift fehlen; verringern, wenn Flecken oder Schatten erscheinen.",
   "TypeName": "Gib deinen Namen ein",
   "Color": "Farbe",
   "Cancel": "Abbrechen",

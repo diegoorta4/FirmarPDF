@@ -40,6 +40,7 @@
   "Result": "Résultat",
   "ChooseImage": "Choisir une image…",
   "Intensity": "Intensité",
+  "IntensityHint": "Intensité : augmentez-la s’il manque des parties de la signature ; baissez-la si des taches ou des ombres apparaissent.",
   "TypeName": "Saisissez votre nom",
   "Color": "Couleur",
   "Cancel": "Annuler",

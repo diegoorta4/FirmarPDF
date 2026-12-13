@@ -26,8 +26,9 @@ public sealed partial class SignatureDialog : UserControl
 
     private readonly TaskCompletionSource<Artwork?> _result = new();
     private readonly ArtworkView[] _styles;
-    private byte[]? _image;
-    private int _extraction;
+    private PhotoSignature? _photo;
+    private bool _extracting;
+    private bool _extractAgain;
     private TopLevel? _topLevel;
 
     public SignatureDialog() : this("CreateSignature") { }
@@ -82,6 +83,8 @@ public sealed partial class SignatureDialog : UserControl
     protected override void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs e)
     {
         if (_topLevel is not null) _topLevel.SizeChanged -= OnWindowResized;
+        _photo?.Dispose();
+        _photo = null;
         base.OnDetachedFromVisualTree(e);
     }
 
@@ -89,7 +92,7 @@ public sealed partial class SignatureDialog : UserControl
 
     // A photo gets all the room there is, because the signature may be a small part of it.
     private void UpdateHeight() =>
-        Tabs.Height = Tabs.SelectedIndex == 1 && _image is not null && _topLevel is not null
+        Tabs.Height = Tabs.SelectedIndex == 1 && _photo is not null && _topLevel is not null
             ? Math.Clamp(_topLevel.ClientSize.Height - HeightAround, TabsHeight, 600)
             : TabsHeight;
 
@@ -152,41 +155,52 @@ public sealed partial class SignatureDialog : UserControl
     /// <summary>Starts working with a photo, all of it selected.</summary>
     internal async Task LoadImageAsync(byte[] image)
     {
-        var preview = await Task.Run(() => PhotoSignature.Preview(image));
-        if (preview is null)
+        var (photo, preview) = await Task.Run(() =>
+        {
+            var opened = PhotoSignature.Open(image);
+            return (opened, opened?.Preview());
+        });
+        if (photo is null || preview is null)
         {
             Localizer.Bind(ImageHint, TextBlock.TextProperty, "NoSignatureFound");
             ShowImage(null);
             return;
         }
         Cropper.Show(preview);
-        ShowImage(image);
+        ShowImage(photo);
         await ExtractImageAsync();
     }
 
-    private void ShowImage(byte[]? image)
+    private void ShowImage(PhotoSignature? photo)
     {
-        _image = image;
-        _extraction++;
+        _photo?.Dispose();
+        _photo = photo;
         ImagePreview.Artwork = null;
-        ImageEditor.IsVisible = image is not null;
-        ImageEmpty.IsVisible = image is null;
+        ImageEditor.IsVisible = photo is not null;
+        ImageEmpty.IsVisible = photo is null;
         UpdateHeight();
         Refresh();
     }
 
     private async Task ExtractImageAsync()
     {
-        if (_image is not { } image) return;
+        if (_photo is null) return;
         // Until it finishes, the result on screen is not what would be saved.
         if (Tabs.SelectedIndex == 1) SaveButton.IsEnabled = false;
-        // Moving the slider starts several extractions; only the last one counts.
-        var id = ++_extraction;
-        var (ink, sensitivity, crop) = (Ink, Sensitivity.Value, Cropper.Crop);
-        var art = await Task.Run(() => PhotoSignature.Extract(image, ink, sensitivity, crop));
-        if (id != _extraction) return;
-        ImagePreview.Artwork = art;
-        NoInkText.IsVisible = art is null;
+        // Moving the slider asks for dozens of results: one is worked out at a time, and then the latest.
+        _extractAgain = true;
+        if (_extracting) return;
+        _extracting = true;
+        while (_extractAgain && _photo is { } photo)
+        {
+            _extractAgain = false;
+            var (ink, sensitivity, crop) = (Ink, Sensitivity.Value, Cropper.Crop);
+            var art = await Task.Run(() => photo.Extract(ink, sensitivity, crop));
+            if (photo != _photo) continue;
+            ImagePreview.Artwork = art;
+            NoInkText.IsVisible = art is null;
+        }
+        _extracting = false;
         Refresh();
     }
 }

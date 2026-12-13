@@ -40,6 +40,7 @@
   "Result": "Result",
   "ChooseImage": "Choose image…",
   "Intensity": "Intensity",
+  "IntensityHint": "Intensity: raise it if parts of the signature are missing; lower it if stains or shadows appear.",
   "TypeName": "Type your name",
   "Color": "Colour",
   "Cancel": "Cancel",

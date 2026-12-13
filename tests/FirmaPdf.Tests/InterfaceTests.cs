@@ -188,6 +188,15 @@ public sealed class InterfaceTests : IDisposable
         Assert.Equal(1, cropper.Crop.Right, 3);
         Assert.Equal(0.95, cropper.Crop.Bottom, 2);
 
+        // Moving the slider a lot and then the frame shows the result of the last settings only.
+        for (var i = 0; i <= 100; i++) dialog.Sensitivity.Value = i / 100.0;
+        Drag(At(0.05, 0.05), At(0.2, 0.1));
+        Drag(At(0.3, 0.4), At(0.7, 0.6));
+        dialog.Sensitivity.Value = 0.4;
+        await WaitForResultAsync();
+        using (var photo = PhotoSignature.Open(PhotoFromAfar())!)
+            Assert.Equal(photo.Extract(InkColor.Blue, 0.4, cropper.Crop)!.Png, ((RasterArtwork)dialog.ImagePreview.Artwork!).Png);
+
         // The paper alone has no ink, so there is nothing to save.
         Drag(At(0.05, 0.05), At(0.2, 0.1));
         Drag(At(0.35, 0.32), At(0.65, 0.39));

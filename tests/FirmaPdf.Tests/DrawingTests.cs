@@ -108,7 +108,7 @@ public class DrawingTests
     [Fact]
     public void Photo_keeps_the_ink_in_blue_and_drops_shaded_paper()
     {
-        var art = PhotoSignature.Extract(ShadedPhoto(withInk: true), InkColor.Blue)!;
+        var art = Open(ShadedPhoto(withInk: true)).Extract(InkColor.Blue)!;
 
         Assert.InRange(art.Width, 195, 225);
         Assert.InRange(art.Height, 8, 24);
@@ -121,8 +121,8 @@ public class DrawingTests
     [Fact]
     public void Blank_paper_and_files_that_are_not_pictures_give_nothing()
     {
-        Assert.Null(PhotoSignature.Extract(ShadedPhoto(withInk: false), InkColor.Blue));
-        Assert.Null(PhotoSignature.Extract([1, 2, 3], InkColor.Blue));
+        Assert.Null(Open(ShadedPhoto(withInk: false)).Extract(InkColor.Blue));
+        Assert.Null(PhotoSignature.Open([1, 2, 3]));
     }
 
     [Fact]
@@ -136,14 +136,14 @@ public class DrawingTests
             canvas.DrawLine(700, 600, 900, 620, pen);
         });
 
-        var all = PhotoSignature.Extract(photo, InkColor.Blue)!;
-        var cropped = PhotoSignature.Extract(photo, InkColor.Blue, 0.5, new(0.375, 0.4, 0.25, 0.2))!;
+        var all = Open(photo).Extract(InkColor.Blue)!;
+        var cropped = Open(photo).Extract(InkColor.Blue, 0.5, new(0.375, 0.4, 0.25, 0.2))!;
 
         Assert.True(all.Width > 1000);
         // At the size of the original photo, not of the one made smaller to fit the limit.
         Assert.InRange(cropped.Width, 195, 215);
         Assert.InRange(cropped.Height, 20, 40);
-        Assert.Null(PhotoSignature.Extract(photo, InkColor.Blue, 0.5, new(0, 0.6, 1, 0.4)));
+        Assert.Null(Open(photo).Extract(InkColor.Blue, 0.5, new(0, 0.6, 1, 0.4)));
     }
 
     [Theory]
@@ -163,16 +163,27 @@ public class DrawingTests
             canvas.DrawLine(420, 90, 520, 90, pen);
         }, SKEncodedImageFormat.Jpeg), orientation);
 
-        using var seen = SKBitmap.Decode(PhotoSignature.Preview(photo));
+        using var seen = SKBitmap.Decode(Open(photo).Preview());
         Assert.Equal(orientation > 4, seen.Height > seen.Width);
         var ink = Enumerable.Range(0, seen.Width * seen.Height)
             .First(i => seen.GetPixel(i % seen.Width, i / seen.Width).Red < 90);
         var quadrant = new RectD(ink % seen.Width * 2 / seen.Width * 0.5, ink / seen.Width * 2 / seen.Height * 0.5, 0.5, 0.5);
 
-        Assert.NotNull(PhotoSignature.Extract(photo, InkColor.Blue, 0.5, quadrant));
-        Assert.Null(PhotoSignature.Extract(photo, InkColor.Blue, 0.5, quadrant with { X = 0.5 - quadrant.X }));
-        Assert.Null(PhotoSignature.Extract(photo, InkColor.Blue, 0.5, quadrant with { Y = 0.5 - quadrant.Y }));
+        Assert.NotNull(Open(photo).Extract(InkColor.Blue, 0.5, quadrant));
+        Assert.Null(Open(photo).Extract(InkColor.Blue, 0.5, quadrant with { X = 0.5 - quadrant.X }));
+        Assert.Null(Open(photo).Extract(InkColor.Blue, 0.5, quadrant with { Y = 0.5 - quadrant.Y }));
     }
+
+    [Fact]
+    public void A_closed_photo_gives_nothing_to_a_late_calculation()
+    {
+        var photo = Open(ShadedPhoto(withInk: true));
+        photo.Dispose();
+
+        Assert.Null(photo.Extract(InkColor.Blue));
+    }
+
+    private static PhotoSignature Open(byte[] image) => PhotoSignature.Open(image)!;
 
     private static byte[] Photo(int width, int height, Action<SKCanvas> draw, SKEncodedImageFormat format = SKEncodedImageFormat.Png)
     {
