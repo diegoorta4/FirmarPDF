@@ -28,6 +28,15 @@
       <Setter Property="Foreground" Value="White" />
       <Setter Property="Padding" Value="18,8" />
     </Style>
+    <!-- The theme turns any button grey under the pointer, which made the blue ones look switched off. -->
+    <Style Selector="Button.primary:pointerover /template/ ContentPresenter, Button.active:pointerover /template/ ContentPresenter">
+      <Setter Property="Background" Value="#2F86F6" />
+      <Setter Property="Foreground" Value="White" />
+    </Style>
+    <Style Selector="Button.primary:pressed /template/ ContentPresenter, Button.active:pressed /template/ ContentPresenter">
+      <Setter Property="Background" Value="#0054B6" />
+      <Setter Property="Foreground" Value="White" />
+    </Style>
     <Style Selector="TextBlock.section">
       <Setter Property="FontSize" Value="11" />
       <Setter Property="FontWeight" Value="SemiBold" />

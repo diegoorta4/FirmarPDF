@@ -1,8 +1,10 @@
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Controls.Presenters;
 using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
 using Avalonia.Input;
+using Avalonia.Media;
 using Avalonia.Media.Imaging;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
@@ -613,6 +615,29 @@ public sealed class InterfaceTests : IDisposable
         Assert.True(view.HistoryBar.Children[1].IsEnabled);
         await view.OpenPathAsync(Path.Combine(_folder, "contrato.pdf"));
         Assert.All(view.HistoryBar.Children, b => Assert.False(b.IsEnabled));
+    }
+
+    [AvaloniaFact]
+    public async Task Blue_buttons_light_up_under_the_pointer()
+    {
+        var (window, view) = await OpenAsync();
+        Click(window, Center(view.Tools.Children[2], window));
+        Click(window, view.Scroller.TranslatePoint(new Point(300, 300), window)!.Value);
+        await PumpAsync(300);
+
+        foreach (var button in new[] { view.SaveButton, (Button)view.Tools.Children[2] })
+        {
+            var normal = Background(button);
+            window.MouseMove(Center(button, window));
+            await PumpAsync(300);
+            var lit = Background(button);
+            Assert.Equal(255, lit.A);
+            Assert.True(lit.B > normal.B && lit.G > normal.G && lit.B > lit.R + 100, $"{normal} -> {lit}");
+            Capture(window, "23-boton-" + (button == view.SaveButton ? "guardar" : "herramienta"));
+        }
+
+        static Color Background(Button button) =>
+            ((ISolidColorBrush)button.GetVisualDescendants().OfType<ContentPresenter>().First().Background!).Color;
     }
 
     [AvaloniaFact]
