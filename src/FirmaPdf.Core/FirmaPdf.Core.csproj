@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <!-- Stay on 6.2.x (MIT): PDFsharp 6.5 and later are AGPL-3.0. -->
+    <PackageReference Include="PDFsharp" Version="6.2.4" />
+    <!-- Overrides the older version PDFsharp asks for, which has known advisories. -->
+    <PackageReference Include="System.Security.Cryptography.Pkcs" Version="10.0.14" />
+    <!-- 5.3+ needs SkiaSharp 4, which conflicts with Avalonia 12.1. -->
+    <PackageReference Include="PDFtoImage" Version="5.2.1" />
+    <!-- Only reads which fonts a document uses. -->
+    <PackageReference Include="PdfPig" Version="0.1.16" />
+    <PackageReference Include="SkiaSharp" Version="$(SkiaVersion)" />
+  </ItemGroup>
+</Project>

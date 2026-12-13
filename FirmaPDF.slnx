@@ -1,0 +1,9 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/FirmaPdf.Core/FirmaPdf.Core.csproj" />
+    <Project Path="src/FirmaPdf.App/FirmaPdf.App.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/FirmaPdf.Tests/FirmaPdf.Tests.csproj" />
+  </Folder>
+</Solution>

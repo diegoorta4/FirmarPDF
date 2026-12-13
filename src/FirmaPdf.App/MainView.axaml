@@ -1,0 +1,77 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:c="using:FirmaPdf.App.Controls"
+             x:Class="FirmaPdf.App.MainView"
+             Background="#1E1E1E"
+             DragDrop.AllowDrop="True">
+  <Panel>
+    <Grid RowDefinitions="Auto,*,Auto" ColumnDefinitions="310,*">
+
+      <Border Grid.ColumnSpan="2" Background="#2B2B2B" BorderBrush="#3A3A3A" BorderThickness="0,0,0,1" Padding="14,8">
+        <Grid ColumnDefinitions="Auto,*,Auto,Auto">
+          <Button x:Name="OpenButton" Content="Abrir PDF" />
+          <TextBlock x:Name="FileName" Grid.Column="1" VerticalAlignment="Center" Margin="16,0"
+                     TextTrimming="CharacterEllipsis" Foreground="#D0D0D0" />
+          <StackPanel x:Name="ZoomBar" Grid.Column="2" Orientation="Horizontal" Spacing="4" Margin="0,0,16,0" IsEnabled="False">
+            <Button x:Name="ZoomOutButton" Content="−" Width="34" HorizontalContentAlignment="Center" ToolTip.Tip="Alejar (Ctrl + rueda)" />
+            <TextBlock x:Name="ZoomText" Text="100 %" Width="52" TextAlignment="Center" VerticalAlignment="Center" />
+            <Button x:Name="ZoomInButton" Content="+" Width="34" HorizontalContentAlignment="Center" ToolTip.Tip="Acercar (Ctrl + rueda)" />
+            <Button x:Name="FitButton" Content="Ajustar" />
+          </StackPanel>
+          <Button x:Name="SaveButton" Grid.Column="3" Classes="primary" Content="Guardar copia firmada" IsEnabled="False" />
+        </Grid>
+      </Border>
+
+      <Border Grid.Row="1" Background="#2B2B2B" BorderBrush="#3A3A3A" BorderThickness="0,0,1,0">
+        <ScrollViewer Padding="22,18">
+          <StackPanel>
+            <TextBlock Text="Firmar" FontSize="18" FontWeight="SemiBold" />
+            <TextBlock Text="Elige un elemento y haz clic en el documento para colocarlo. Después puedes moverlo y cambiar su tamaño."
+                       TextWrapping="Wrap" Foreground="#C8C8C8" Margin="0,10,0,0" />
+
+            <TextBlock Classes="section" Text="RELLENAR" />
+            <StackPanel x:Name="Tools" Orientation="Horizontal" Spacing="2" Margin="-6,0,0,0" />
+            <StackPanel x:Name="TextPanel" IsVisible="False" Spacing="8" Margin="0,10,0,0">
+              <TextBlock x:Name="TextHeading" FontWeight="SemiBold" Text="Texto nuevo" />
+              <TextBox x:Name="FillText" PlaceholderText="Escribe el texto" MaxLength="200" />
+              <ComboBox x:Name="FontList" HorizontalAlignment="Stretch" IsTextSearchEnabled="True" MaxDropDownHeight="360" ToolTip.Tip="Tipo de letra" />
+              <Grid ColumnDefinitions="*,Auto,Auto,Auto" ColumnSpacing="4">
+                <NumericUpDown x:Name="FontSizeBox" Minimum="4" Maximum="144" Increment="1" Value="12" FormatString="0.#" ToolTip.Tip="Tamaño de letra" />
+                <ToggleButton x:Name="BoldButton" Grid.Column="1" Content="N" FontWeight="Bold" Width="32" ToolTip.Tip="Negrita" />
+                <ToggleButton x:Name="ItalicButton" Grid.Column="2" Content="K" FontStyle="Italic" Width="32" ToolTip.Tip="Cursiva" />
+                <c:ColorButton x:Name="TextInk" Grid.Column="3" />
+              </Grid>
+              <TextBlock x:Name="DocumentFontInfo" FontSize="12" Foreground="#B0B0B0" TextWrapping="Wrap" />
+              <Button x:Name="DocumentFontButton" Content="Usar la letra del documento" FontSize="12" IsVisible="False" />
+              <Button x:Name="PlaceTextButton" Classes="primary" Content="Colocar texto" />
+            </StackPanel>
+            <StackPanel x:Name="InkPanel" Orientation="Horizontal" Spacing="10" Margin="0,10,0,0">
+              <TextBlock x:Name="InkLabel" Text="Color de las marcas" VerticalAlignment="Center" />
+              <c:ColorButton x:Name="MarkInk" />
+            </StackPanel>
+
+            <TextBlock Classes="section" Text="TU FIRMA" />
+            <StackPanel x:Name="Signatures" Spacing="8" />
+          </StackPanel>
+        </ScrollViewer>
+      </Border>
+
+      <Panel Grid.Row="1" Grid.Column="1">
+        <ScrollViewer x:Name="Scroller" HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto">
+          <c:DocumentView x:Name="Document" />
+        </ScrollViewer>
+        <StackPanel x:Name="Welcome" HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="14">
+          <TextBlock Text="Arrastra aquí un PDF" FontSize="22" FontWeight="SemiBold" HorizontalAlignment="Center" />
+          <TextBlock Text="Se abre en tu ordenador. No se sube a ningún sitio." Foreground="#B0B0B0" HorizontalAlignment="Center" />
+          <Button x:Name="WelcomeOpenButton" Classes="primary" Content="Abrir PDF" HorizontalAlignment="Center" />
+        </StackPanel>
+      </Panel>
+
+      <Border Grid.Row="2" Grid.ColumnSpan="2" Background="#252525" Padding="14,6">
+        <TextBlock x:Name="Status" FontSize="12" Foreground="#C8C8C8" TextTrimming="CharacterEllipsis" Text="Listo" />
+      </Border>
+    </Grid>
+
+    <Panel x:Name="Overlay" Background="#A0000000" IsVisible="False" />
+  </Panel>
+</UserControl>

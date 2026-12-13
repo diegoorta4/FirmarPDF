@@ -1,0 +1,319 @@
+using Avalonia;
+using Avalonia.Controls;
+using Avalonia.Headless;
+using Avalonia.Headless.XUnit;
+using Avalonia.Input;
+using Avalonia.Media.Imaging;
+using Avalonia.Threading;
+using Avalonia.VisualTree;
+using FirmaPdf.App;
+using FirmaPdf.App.Controls;
+using FirmaPdf.Core.Drawing;
+using FirmaPdf.Core.Pdf;
+using FirmaPdf.Core.Storage;
+using PdfSharp.Drawing;
+using PdfSharp.Pdf;
+
+[assembly: AvaloniaTestApplication(typeof(FirmaPdf.Tests.TestApp))]
+
+namespace FirmaPdf.Tests;
+
+public static class TestApp
+{
+    public static AppBuilder BuildAvaloniaApp() => AppBuilder.Configure<FirmaPdf.App.App>()
+        .UseSkia()
+        .UseHeadless(new AvaloniaHeadlessPlatformOptions { UseHeadlessDrawing = false });
+}
+
+/// <summary>Drives the real interface with a simulated mouse.</summary>
+public sealed class InterfaceTests : IDisposable
+{
+    private readonly string _folder = Path.Combine(Path.GetTempPath(), "FirmaPdfTests", Guid.NewGuid().ToString("N"));
+
+    public InterfaceTests() => Directory.CreateDirectory(_folder);
+
+    [AvaloniaFact]
+    public async Task Draw_place_drag_to_next_page_and_export()
+    {
+        var (window, view) = await OpenAsync();
+
+        await DrawSignatureAsync(window, view);
+        Assert.NotNull(new SignatureStore(_folder).Load().Signature);
+        Assert.True(view.Document.IsPlacing);
+
+        var start = view.Scroller.TranslatePoint(new Point(400, 300), window)!.Value;
+        Click(window, start);
+        var placed = Assert.Single(view.Document.GetPlacedItems());
+        Assert.Equal(0, placed.PageIndex);
+        Assert.True(view.HasUnsavedChanges);
+        Capture(window, "3-colocada");
+
+        // Holding the item at the bottom edge scrolls until the second page arrives.
+        var edge = view.Scroller.TranslatePoint(new Point(380, view.Scroller.Viewport.Height - 4), window)!.Value;
+        window.MouseDown(start, MouseButton.Left);
+        window.MouseMove(edge);
+        for (var i = 0; i < 400 && view.Scroller.Offset.Y < view.Scroller.Extent.Height - view.Scroller.Viewport.Height - 1; i++)
+            await PumpAsync(5);
+        window.MouseUp(edge, MouseButton.Left);
+        await PumpAsync(400);
+        placed = Assert.Single(view.Document.GetPlacedItems());
+        Assert.Equal(1, placed.PageIndex);
+        Capture(window, "4-segunda-pagina");
+
+        var signed = PdfStamper.Stamp(SamplePdf(), view.Document.GetPlacedItems());
+        var page = PdfPageRenderer.Render(signed, 1, 595);
+        Assert.True(CountBlue(page, placed.Bounds) > 100);
+        if (Screenshots is { } folder) File.WriteAllBytes(Path.Combine(folder, "firmado.pdf"), signed);
+
+        window.KeyPressQwerty(PhysicalKey.Delete, RawInputModifiers.None);
+        Assert.Empty(view.Document.GetPlacedItems());
+        Assert.False(view.HasUnsavedChanges);
+    }
+
+    [AvaloniaFact]
+    public async Task Marks_repeat_until_escape_and_resizing_keeps_proportions()
+    {
+        var (window, view) = await OpenAsync();
+        Click(window, Center(view.Tools.Children[2], window));
+        var first = view.Scroller.TranslatePoint(new Point(250, 200), window)!.Value;
+        Click(window, first);
+        Click(window, first + new Point(120, 0));
+        Assert.Equal(2, view.Document.GetPlacedItems().Count);
+
+        window.KeyPressQwerty(PhysicalKey.Escape, RawInputModifiers.None);
+        Assert.False(view.Document.IsPlacing);
+        Click(window, first);
+        await PumpAsync(50);
+        var item = view.Document.Children.OfType<PlacedItemView>().Single(i => i.IsSelected);
+        var before = item.Area;
+        var handle = Center(item.ResizeHandle, window);
+        window.MouseDown(handle, MouseButton.Left);
+        window.MouseMove(handle + new Point(60, 60));
+        window.MouseUp(handle + new Point(60, 60), MouseButton.Left);
+
+        Assert.True(item.Area.Width > before.Width * 2);
+        Assert.Equal(before.Height / before.Width, item.Area.Height / item.Area.Width, 3);
+    }
+
+    [AvaloniaFact]
+    public async Task Typed_signature_can_be_saved()
+    {
+        var (window, view) = await OpenAsync();
+        Click(window, Center(view.Signatures.Children[0], window));
+        await PumpAsync(100);
+        var dialog = window.GetVisualDescendants().OfType<SignatureDialog>().Single();
+        dialog.Tabs.SelectedIndex = 2;
+        await PumpAsync(100);
+        dialog.NameBox.Text = "Nombre Apellido";
+        await PumpAsync(100);
+        Capture(window, "5-texto");
+        Click(window, Center(dialog.SaveButton, window));
+        await PumpAsync(100);
+
+        Assert.IsType<VectorArtwork>(new SignatureStore(_folder).Load().Signature);
+        Assert.False(view.Overlay.IsVisible);
+    }
+
+    [AvaloniaFact]
+    public async Task Text_starts_like_the_document_and_can_be_restyled_after_placing()
+    {
+        var (window, view) = await OpenAsync(FontTests.TextPdf(scale: 1));
+        Click(window, Center(view.Tools.Children[0], window));
+        await PumpAsync(100);
+        Assert.Equal("Times New Roman", view.FontList.SelectedItem);
+        Assert.Equal(11, view.FontSizeBox.Value);
+        Assert.Equal(InkColor.Black, view.TextInk.Ink);
+        Assert.Contains("Times New Roman", view.DocumentFontInfo.Text);
+
+        view.FillText.Text = "Madrid, 13 de diciembre";
+        await PumpAsync(50);
+        Click(window, Center(view.PlaceTextButton, window));
+        Click(window, view.Scroller.TranslatePoint(new Point(330, 420), window)!.Value);
+        await PumpAsync(50);
+        var item = view.Document.SelectedItem!;
+        Assert.Equal(new TextSpec("Madrid, 13 de diciembre", "Times New Roman", 11, false, false, InkColor.Black), item.Text);
+        Capture(window, "6-texto-documento");
+
+        view.FillText.Text = "Barcelona";
+        view.FontList.SelectedItem = "Arial";
+        view.FontSizeBox.Value = 20;
+        view.BoldButton.IsChecked = true;
+        await PickAsync(window, view.TextInk, "#C00000", "7-paleta");
+        Assert.Equal(new TextSpec("Barcelona", "Arial", 20, true, false, new InkColor(0xC0, 0, 0)), item.Text);
+        Assert.Equal("#C00000", Assert.IsType<VectorArtwork>(item.Artwork).Ink);
+        Capture(window, "8-texto-cambiado");
+
+        var handle = Center(item.ResizeHandle, window);
+        window.MouseDown(handle, MouseButton.Left);
+        window.MouseMove(handle + new Point(80, 40));
+        window.MouseUp(handle + new Point(80, 40), MouseButton.Left);
+        Assert.True(view.FontSizeBox.Value > 25);
+        Assert.Equal((double)view.FontSizeBox.Value!, item.Text!.Size);
+
+        Click(window, Center(view.PlaceTextButton, window));
+        Assert.Null(view.Document.SelectedItem);
+        Assert.Equal("", view.FillText.Text);
+        Assert.Single(view.Document.GetPlacedItems());
+    }
+
+    [AvaloniaFact]
+    public async Task Palette_colours_marks_and_the_saved_signature()
+    {
+        new SignatureStore(_folder).Save(new(Marks.Create(MarkKind.Check, InkColor.Blue)));
+        var (window, view) = await OpenAsync();
+
+        // While a mark is being placed, the new colour applies to it straight away.
+        Click(window, Center(view.Tools.Children[1], window));
+        await PickAsync(window, view.MarkInk, "#00B050");
+        var spot = view.Scroller.TranslatePoint(new Point(250, 200), window)!.Value;
+        Click(window, spot);
+        window.KeyPressQwerty(PhysicalKey.Escape, RawInputModifiers.None);
+        Assert.Equal("#00B050", Ink(view));
+
+        // Recolouring a placed mark leaves the colour for new marks alone.
+        Click(window, spot);
+        await PumpAsync(50);
+        await PickAsync(window, view.MarkInk, "#7030A0");
+        Assert.Equal("#7030A0", Ink(view));
+        view.Document.ClearSelection();
+        Assert.Equal("#00B050", view.MarkInk.Ink.ToHex());
+
+        var slot = view.Signatures.GetVisualDescendants().OfType<ColorButton>().First();
+        await PickAsync(window, slot, "#FF0000");
+        Assert.Equal("#FF0000", Assert.IsType<VectorArtwork>(new SignatureStore(_folder).Load().Signature).Ink);
+        Capture(window, "9-colores");
+
+        static string Ink(MainView view) =>
+            Assert.IsType<VectorArtwork>(Assert.Single(view.Document.GetPlacedItems()).Artwork).Ink;
+    }
+
+    [AvaloniaFact]
+    public async Task More_colours_opens_a_free_picker()
+    {
+        var (window, view) = await OpenAsync();
+        Click(window, Center(view.MarkInk, window));
+        await PumpAsync(400);
+        var content = (Visual)((Flyout)view.MarkInk.Flyout!).Content!;
+        Click(window, Center(content.GetVisualDescendants().OfType<Button>().First(b => b.Content is "Más colores…"), window));
+        await PumpAsync(300);
+        Capture(window, "10-mas-colores");
+        var picker = content.GetVisualDescendants().OfType<ColorView>().Single();
+        Assert.True(picker.IsEffectivelyVisible);
+
+        picker.Color = Avalonia.Media.Color.Parse("#123456");
+
+        Assert.Equal("#123456", view.MarkInk.Ink.ToHex());
+    }
+
+    [AvaloniaFact]
+    public async Task Damaged_file_shows_a_message()
+    {
+        var view = new MainView(new SignatureStore(_folder));
+        var window = new Window { Width = 1200, Height = 820, Content = view };
+        window.Show();
+        var path = Path.Combine(_folder, "roto.pdf");
+        File.WriteAllText(path, "not a pdf");
+
+        await view.OpenPathAsync(path);
+
+        Assert.Contains("No se pudo abrir", view.Status.Text);
+        Assert.True(view.Welcome.IsVisible);
+    }
+
+    public void Dispose() => Directory.Delete(_folder, recursive: true);
+
+    private static string? Screenshots => Environment.GetEnvironmentVariable("FIRMAPDF_SCREENSHOTS");
+
+    private async Task<(Window, MainView)> OpenAsync(byte[]? pdf = null)
+    {
+        var path = Path.Combine(_folder, "contrato.pdf");
+        File.WriteAllBytes(path, pdf ?? SamplePdf());
+        var view = new MainView(new SignatureStore(_folder));
+        var window = new Window { Width = 1200, Height = 820, Content = view };
+        window.Show();
+        await view.OpenPathAsync(path);
+        await PumpAsync(500);
+        Capture(window, "1-abierto");
+        return (window, view);
+    }
+
+    private static async Task DrawSignatureAsync(Window window, MainView view)
+    {
+        Click(window, Center(view.Signatures.Children[0], window));
+        await PumpAsync(200);
+        var dialog = window.GetVisualDescendants().OfType<SignatureDialog>().Single();
+        Assert.False(dialog.SaveButton.IsEnabled);
+        var origin = dialog.Pad.TranslatePoint(new Point(120, 100), window)!.Value;
+        window.MouseDown(origin, MouseButton.Left);
+        for (var i = 1; i <= 90; i++)
+            window.MouseMove(origin + new Point(i * 3.4, Math.Sin(i / 5.0) * (55 - i * 0.4)));
+        window.MouseUp(origin + new Point(306, 0), MouseButton.Left);
+        await PumpAsync(50);
+        Capture(window, "2-dibujar");
+        Click(window, Center(dialog.SaveButton, window));
+        await PumpAsync(100);
+    }
+
+    private static async Task PickAsync(Window window, ColorButton button, string hex, string? capture = null)
+    {
+        Click(window, Center(button, window));
+        await PumpAsync(400);
+        if (capture is not null) Capture(window, capture);
+        var content = (Visual)((Flyout)button.Flyout!).Content!;
+        var swatch = content.GetVisualDescendants().OfType<Border>().Last(b => b.Tag is InkColor ink && ink.ToHex() == hex);
+        Click(window, Center(swatch, window));
+        await PumpAsync(400);
+    }
+
+    private static Point Center(Visual visual, Visual relativeTo) =>
+        visual.TranslatePoint(new Point(visual.Bounds.Width / 2, visual.Bounds.Height / 2), relativeTo)!.Value;
+
+    private static void Click(Window window, Point point)
+    {
+        window.MouseMove(point);
+        window.MouseDown(point, MouseButton.Left);
+        window.MouseUp(point, MouseButton.Left);
+    }
+
+    private static async Task PumpAsync(int milliseconds)
+    {
+        await Task.Delay(milliseconds);
+        Dispatcher.UIThread.RunJobs();
+        AvaloniaHeadlessPlatform.ForceRenderTimerTick();
+    }
+
+    private static void Capture(Window window, string name)
+    {
+        if (Screenshots is { } folder) window.CaptureRenderedFrame()?.Save(Path.Combine(folder, name + ".png"), new PngBitmapEncoderOptions());
+    }
+
+    private static int CountBlue(RenderedPage page, RectD area)
+    {
+        var count = 0;
+        for (var y = (int)area.Y; y < Math.Min(page.Height, area.Bottom); y++)
+        for (var x = (int)area.X; x < Math.Min(page.Width, area.Right); x++)
+        {
+            var i = y * page.Stride + x * 4;
+            if (page.Pixels[i] > page.Pixels[i + 2] + 40) count++;
+        }
+        return count;
+    }
+
+    private static byte[] SamplePdf()
+    {
+        using var document = new PdfDocument();
+        for (var p = 0; p < 2; p++)
+        {
+            var page = document.AddPage();
+            page.Width = XUnit.FromPoint(595);
+            page.Height = XUnit.FromPoint(842);
+            using var graphics = XGraphics.FromPdfPage(page);
+            for (var line = 0; line < 22; line++)
+                graphics.DrawRectangle(XBrushes.LightGray, 60, 80 + line * 24, line % 5 == 4 ? 260 : 475, 7);
+            graphics.DrawLine(XPens.Black, 330, 720, 530, 720);
+        }
+        using var output = new MemoryStream();
+        document.Save(output, false);
+        return output.ToArray();
+    }
+}

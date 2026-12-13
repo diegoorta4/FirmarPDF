@@ -1,0 +1,116 @@
+using FirmaPdf.Core.Drawing;
+using SkiaSharp;
+
+namespace FirmaPdf.Tests;
+
+public class DrawingTests
+{
+    [Fact]
+    public void Path_survives_a_round_trip_through_text()
+    {
+        var path = new VectorPath();
+        path.AddPolyline(4, new PointD(-3.5, 2), new PointD(10, 20.25));
+
+        Assert.Equal(path.ToSvg(), VectorPath.Parse(path.ToSvg()).ToSvg());
+    }
+
+    [Fact]
+    public void Broken_path_is_rejected() => Assert.Throws<FormatException>(() => VectorPath.Parse("M 1 2 X"));
+
+    [Fact]
+    public void Nothing_drawn_gives_no_artwork() => Assert.Null(InkStroke.ToArtwork([], InkColor.Blue));
+
+    [Fact]
+    public void A_single_click_draws_a_dot()
+    {
+        var stroke = new InkStroke(usesPressure: false);
+        stroke.Add(new(50, 50, 0.5, 0));
+
+        Assert.NotNull(InkStroke.ToArtwork([stroke], InkColor.Blue));
+    }
+
+    [Fact]
+    public void Drawn_artwork_starts_at_the_origin_and_keeps_its_ink()
+    {
+        var art = InkStroke.ToArtwork([HorizontalStroke(false, 0.5)], InkColor.Blue)!;
+
+        var bounds = VectorPath.Parse(art.PathData).Bounds();
+        Assert.Equal(0, bounds.X, 2);
+        Assert.Equal(0, bounds.Y, 2);
+        Assert.InRange(art.Width, 100, 106);
+        Assert.Equal(InkColor.Blue.ToHex(), art.Ink);
+    }
+
+    [Fact]
+    public void Pressing_the_pen_harder_draws_a_thicker_line()
+    {
+        var soft = InkStroke.ToArtwork([HorizontalStroke(true, 0.1)], InkColor.Blue)!;
+        var hard = InkStroke.ToArtwork([HorizontalStroke(true, 0.9)], InkColor.Blue)!;
+
+        Assert.True(hard.Height > soft.Height * 1.5);
+    }
+
+    [Theory]
+    [InlineData(MarkKind.Cross)]
+    [InlineData(MarkKind.Check)]
+    [InlineData(MarkKind.Dot)]
+    [InlineData(MarkKind.Box)]
+    [InlineData(MarkKind.Line)]
+    public void Every_mark_has_a_size(MarkKind kind)
+    {
+        var mark = Marks.Create(kind, InkColor.Black);
+        Assert.True(mark is { Width: > 0, Height: > 0 });
+    }
+
+    [Fact]
+    public void Text_becomes_an_outline_and_blank_text_does_not()
+    {
+        Assert.NotNull(TextOutliner.Create("Firma", SKTypeface.Default, InkColor.Blue));
+        Assert.Null(TextOutliner.Create("   ", SKTypeface.Default, InkColor.Blue));
+    }
+
+    [Fact]
+    public void Photo_keeps_the_ink_in_blue_and_drops_shaded_paper()
+    {
+        var art = PhotoSignature.Extract(ShadedPhoto(withInk: true), InkColor.Blue)!;
+
+        Assert.InRange(art.Width, 195, 225);
+        Assert.InRange(art.Height, 8, 24);
+        using var result = SKBitmap.Decode(art.Png);
+        var middle = result.GetPixel(result.Width / 2, result.Height / 2);
+        Assert.True(middle.Alpha > 200);
+        Assert.True(middle.Blue > middle.Red + 60);
+    }
+
+    [Fact]
+    public void Blank_paper_and_files_that_are_not_pictures_give_nothing()
+    {
+        Assert.Null(PhotoSignature.Extract(ShadedPhoto(withInk: false), InkColor.Blue));
+        Assert.Null(PhotoSignature.Extract([1, 2, 3], InkColor.Blue));
+    }
+
+    private static InkStroke HorizontalStroke(bool pen, double pressure)
+    {
+        var stroke = new InkStroke(pen);
+        for (var i = 0; i <= 20; i++) stroke.Add(new(i * 5, 40, pressure, i * 10));
+        return stroke;
+    }
+
+    private static byte[] ShadedPhoto(bool withInk)
+    {
+        using var bitmap = new SKBitmap(400, 200);
+        using var canvas = new SKCanvas(bitmap);
+        using var shader = SKShader.CreateLinearGradient(
+            new(0, 0), new(400, 0), [new SKColor(240, 238, 230), new SKColor(130, 128, 120)], SKShaderTileMode.Clamp);
+        using var paper = new SKPaint { Shader = shader };
+        canvas.DrawRect(0, 0, 400, 200, paper);
+        if (withInk)
+        {
+            using var pen = new SKPaint { Color = new SKColor(30, 30, 30), StrokeWidth = 8 };
+            canvas.DrawLine(100, 100, 300, 100, pen);
+        }
+        canvas.Flush();
+        using var data = bitmap.Encode(SKEncodedImageFormat.Png, 100);
+        return data.ToArray();
+    }
+}
