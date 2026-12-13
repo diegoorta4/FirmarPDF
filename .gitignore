@@ -5,3 +5,7 @@ publish/
 .vscode/
 *.user
 TestResults/
+# The README shows the Spanish and English ones.
+store/capturas/*
+!store/capturas/es/
+!store/capturas/en/

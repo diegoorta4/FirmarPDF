@@ -8,6 +8,14 @@
 
 Aplicación de escritorio para firmar documentos PDF. Todo se hace en tu ordenador: ningún archivo se sube a Internet.
 
+<p align="center">
+  <img src="store/capturas/es/1-documento.png" alt="FirmaPDF con un documento relleno y firmado" width="100%">
+</p>
+
+| Dibuja tu firma | Usa una foto | Escribe tu nombre |
+|:---:|:---:|:---:|
+| <img src="store/capturas/es/2-dibujar.png" alt="Ventana para dibujar la firma y mejorar el trazo"> | <img src="store/capturas/es/3-foto.png" alt="Ventana para recortar la foto de la firma"> | <img src="store/capturas/es/4-escribir.png" alt="Ventana para escribir el nombre y elegir un estilo"> |
+
 ## Descargar
 
 Descarga `FirmaPDF.exe` desde [Releases](https://github.com/diegoorta4/FirmaPDF/releases). No hace falta instalar nada. Necesita Windows 10 u 11 de 64 bits.
@@ -78,6 +86,14 @@ Avalonia, PDFsharp 6.2 y PDFtoImage (MIT), PdfPig (Apache 2.0), PDFium y SkiaSha
 </p>
 
 Desktop app for signing PDF documents. Everything happens on your computer: no file is uploaded to the Internet.
+
+<p align="center">
+  <img src="store/capturas/en/1-documento.png" alt="FirmaPDF with a filled-in and signed document" width="100%">
+</p>
+
+| Draw your signature | Use a photo | Type your name |
+|:---:|:---:|:---:|
+| <img src="store/capturas/en/2-dibujar.png" alt="Window for drawing the signature and improving the strokes"> | <img src="store/capturas/en/3-foto.png" alt="Window for cropping the photo of the signature"> | <img src="store/capturas/en/4-escribir.png" alt="Window for typing the name and choosing a style"> |
 
 ## Download
 
