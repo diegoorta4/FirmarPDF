@@ -1,5 +1,11 @@
 # FirmaPDF
 
+**Español** | [English](#firmapdf-in-english)
+
+<p align="center">
+  <img src="design/icon.svg" alt="Icono de FirmaPDF: una pluma que traza una firma" width="140">
+</p>
+
 Aplicación de escritorio para firmar documentos PDF. Todo se hace en tu ordenador: ningún archivo se sube a Internet.
 
 ## Qué hace
@@ -34,7 +40,8 @@ dotnet publish src/FirmaPdf.App -c Release -r win-x64 --self-contained -p:Publis
 |---|---|
 | `src/FirmaPdf.Core` | Trazos, fotos, texto, colocación y escritura del PDF. Sin interfaz. |
 | `src/FirmaPdf.App` | Interfaz con Avalonia. |
-| `tests/FirmaPdf.Tests` | Tests del núcleo. |
+| `tests/FirmaPdf.Tests` | Tests del núcleo y de la interfaz. |
+| `design` | Icono de la aplicación. |
 
 ## Añadir un idioma
 
@@ -53,3 +60,68 @@ MIT. Consulta [LICENSE](LICENSE).
 ## Componentes de terceros
 
 Avalonia, PDFsharp 6.2 y PDFtoImage (MIT), PdfPig (Apache 2.0), PDFium y SkiaSharp (con sus propias licencias). Las fuentes Great Vibes, Sacramento, Allura y Mr Dafoe usan la SIL Open Font License, incluida junto a cada una.
+
+---
+
+# FirmaPDF in English
+
+[Español](#firmapdf) | **English**
+
+<p align="center">
+  <img src="design/icon.svg" alt="FirmaPDF icon: a pen nib drawing a signature" width="140">
+</p>
+
+Desktop app for signing PDF documents. Everything happens on your computer: no file is uploaded to the Internet.
+
+## What it does
+
+- Opens a PDF with the button or by dragging it onto the window.
+- Creates your signature and initials in three ways: drawing them with a mouse or pen (with pressure), from a photo, or by typing your name.
+- Places your signature, text and marks (cross, check mark, dot, box and line). You can move them anywhere in the document and resize them.
+- Lets you select anything you added with the arrow, then move, copy, cut, paste, resize or delete it with the buttons, the keyboard or the right mouse button.
+- Undoes and redoes any change with the buttons at the top or with Ctrl + Z and Ctrl + Y.
+- Writes text in the document's own font and size, in black. You can change the font, size, bold, italic and colour, even after placing it.
+- Uses the same colour palette, similar to Word's, for text, marks, signature and initials.
+- Saves a signed copy without touching the original.
+- Is available in Spanish, English, Catalan, French, German, Italian and Portuguese. Change the language with the button next to "Open PDF".
+
+The signature is **visual**: it is a drawing on the page, not a signature backed by a digital certificate.
+
+## Where your signature is stored
+
+In `%LOCALAPPDATA%\FirmaPDF\signatures.json`, unencrypted. Anyone with access to your Windows account can read it.
+
+## Development
+
+You need the .NET 10 SDK.
+
+```powershell
+dotnet run --project src/FirmaPdf.App
+dotnet test
+dotnet publish src/FirmaPdf.App -c Release -r win-x64 --self-contained -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:DebugType=none -o publish
+```
+
+| Folder | Contents |
+|---|---|
+| `src/FirmaPdf.Core` | Strokes, photos, text, placement and PDF writing. No interface. |
+| `src/FirmaPdf.App` | Interface, built with Avalonia. |
+| `tests/FirmaPdf.Tests` | Tests for the core and the interface. |
+| `design` | The app icon. |
+
+## Adding a language
+
+1. Copy `src/FirmaPdf.App/Assets/Languages/es.json`, name it with the language code, for example `gl.json`, and translate the texts. Leave anything in braces, such as `{0}`, unchanged.
+2. Add the code to the `Codes` list in `src/FirmaPdf.App/Localizer.cs`.
+3. Run `dotnet test`: it tells you if any text is missing.
+
+## Next phase
+
+An Android version.
+
+## License
+
+MIT. See [LICENSE](LICENSE).
+
+## Third-party components
+
+Avalonia, PDFsharp 6.2 and PDFtoImage (MIT), PdfPig (Apache 2.0), PDFium and SkiaSharp (under their own licenses). The Great Vibes, Sacramento, Allura and Mr Dafoe fonts use the SIL Open Font License, included next to each one.

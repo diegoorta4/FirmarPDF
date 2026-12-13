@@ -3,6 +3,7 @@
     <OutputType>WinExe</OutputType>
     <AssemblyName>FirmaPDF</AssemblyName>
     <Version>0.1.0</Version>
+    <ApplicationIcon>Assets\icon.ico</ApplicationIcon>
     <AvaloniaUseCompiledBindingsByDefault>true</AvaloniaUseCompiledBindingsByDefault>
   </PropertyGroup>
   <ItemGroup>
