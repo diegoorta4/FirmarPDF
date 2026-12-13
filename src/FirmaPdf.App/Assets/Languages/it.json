@@ -33,6 +33,8 @@
   "PadHint": "Firma qui con il mouse o la penna",
   "UndoStroke": "Annulla tratto",
   "ClearAll": "Cancella tutto",
+  "Improve": "Migliora il tratto",
+  "ImproveHint": "Attenua tremolii e imperfezioni. Premi di nuovo per recuperare il tratto originale.",
   "ImageHint": "Scegli una foto della tua firma su carta bianca.\nLo sfondo viene rimosso automaticamente.",
   "ChooseImage": "Scegli immagine…",
   "Intensity": "Intensità",

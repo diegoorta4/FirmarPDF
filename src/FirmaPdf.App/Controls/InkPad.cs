@@ -9,7 +9,10 @@ namespace FirmaPdf.App.Controls;
 /// <summary>Surface to sign on with a mouse, a finger or a pressure-sensitive pen.</summary>
 public sealed class InkPad : Control
 {
-    private readonly List<(InkStroke Stroke, Geometry? Shape)> _strokes = [];
+    // The stroke as it was drawn, and what is shown: the same one or an improved copy.
+    private sealed record PadStroke(InkStroke Drawn, InkStroke Shown, Geometry Shape);
+
+    private readonly List<PadStroke> _strokes = [];
     private InkStroke? _current;
     private double _lastTime;
 
@@ -33,7 +36,20 @@ public sealed class InkPad : Control
         }
     } = InkColor.Blue;
 
-    public Artwork? ToArtwork() => InkStroke.ToArtwork(_strokes.Select(s => s.Stroke), Ink);
+    /// <summary>How much the strokes are improved, from 0 to 1, or null to leave them as they were drawn.</summary>
+    public double? Smoothing
+    {
+        get;
+        set
+        {
+            if (field == value) return;
+            field = value;
+            for (var i = 0; i < _strokes.Count; i++) _strokes[i] = Show(_strokes[i].Drawn);
+            Refresh();
+        }
+    }
+
+    public Artwork? ToArtwork() => InkStroke.ToArtwork(_strokes.Select(s => s.Shown), Ink);
 
     public void Clear()
     {
@@ -52,8 +68,7 @@ public sealed class InkPad : Control
         // Without a fill the empty areas would not receive the pointer.
         context.FillRectangle(Brushes.Transparent, new Rect(Bounds.Size));
         var brush = new SolidColorBrush(Color.FromRgb(Ink.R, Ink.G, Ink.B));
-        foreach (var (_, shape) in _strokes)
-            if (shape is not null) context.DrawGeometry(brush, null, shape);
+        foreach (var stroke in _strokes) context.DrawGeometry(brush, null, stroke.Shape);
     }
 
     protected override void OnPointerPressed(PointerPressedEventArgs e)
@@ -63,10 +78,10 @@ public sealed class InkPad : Control
         if (!point.Properties.IsLeftButtonPressed || _current is not null) return;
         e.Pointer.Capture(this);
         _current = new InkStroke(usesPressure: e.Pointer.Type == PointerType.Pen);
-        _strokes.Add((_current, null));
         _lastTime = e.Timestamp;
         AddPoint(point, _lastTime);
-        UpdateCurrent();
+        _strokes.Add(Show(_current));
+        Refresh();
         e.Handled = true;
     }
 
@@ -79,31 +94,41 @@ public sealed class InkPad : Control
         for (var i = 0; i < points.Count; i++)
             AddPoint(points[i], _lastTime + (e.Timestamp - _lastTime) * (i + 1) / points.Count);
         _lastTime = e.Timestamp;
-        UpdateCurrent();
+        _strokes[^1] = Show(_current);
+        Refresh();
     }
 
     protected override void OnPointerReleased(PointerReleasedEventArgs e)
     {
         base.OnPointerReleased(e);
         e.Pointer.Capture(null);
-        _current = null;
+        EndStroke();
     }
 
     protected override void OnPointerCaptureLost(PointerCaptureLostEventArgs e)
     {
         base.OnPointerCaptureLost(e);
-        _current = null;
+        EndStroke();
     }
 
     private void AddPoint(PointerPoint point, double time) =>
         _current!.Add(new(point.Position.X, point.Position.Y, point.Properties.Pressure, time));
 
-    private void UpdateCurrent()
+    private void EndStroke()
     {
-        var path = new VectorPath();
-        _current!.AppendTo(path);
-        _strokes[^1] = (_current, ArtworkView.ToGeometry(path));
+        if (_current is not { } stroke) return;
+        _current = null;
+        _strokes[^1] = Show(stroke);
         Refresh();
+    }
+
+    // The line under the pointer is improved when it ends, so it doesn't move while drawing.
+    private PadStroke Show(InkStroke drawn)
+    {
+        var shown = Smoothing is { } strength && drawn != _current ? drawn.Smoothed(strength) : drawn;
+        var path = new VectorPath();
+        shown.AppendTo(path);
+        return new(drawn, shown, ArtworkView.ToGeometry(path));
     }
 
     private void Refresh()

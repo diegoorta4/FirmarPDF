@@ -33,6 +33,8 @@
   "PadHint": "Signez ici avec la souris ou le stylet",
   "UndoStroke": "Annuler le trait",
   "ClearAll": "Tout effacer",
+  "Improve": "Améliorer le tracé",
+  "ImproveHint": "Adoucit les tremblements et les imperfections. Appuyez à nouveau pour retrouver votre tracé d’origine.",
   "ImageHint": "Choisissez une photo de votre signature sur papier blanc.\nLe fond est supprimé automatiquement.",
   "ChooseImage": "Choisir une image…",
   "Intensity": "Intensité",

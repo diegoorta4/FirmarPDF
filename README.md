@@ -12,6 +12,7 @@ Aplicación de escritorio para firmar documentos PDF. Todo se hace en tu ordenad
 
 - Abre un PDF desde el botón o arrastrándolo a la ventana.
 - Crea tu firma y tus iniciales de tres formas: dibujándolas con ratón o lápiz (con presión), a partir de una foto o escribiendo tu nombre.
+- Mejora la firma dibujada: el botón «Mejorar trazo» suaviza el temblor del ratón, con intensidad ajustable y sin perder el dibujo original.
 - Coloca la firma, textos y marcas (cruz, verificación, punto, recuadro y línea). Se pueden mover por todo el documento y cambiar de tamaño.
 - Selecciona con la flecha cualquier cosa añadida para moverla, copiarla, cortarla, pegarla, cambiar su tamaño o eliminarla, con botones, con el teclado o con el botón derecho.
 - Deshace y rehace cualquier cambio con los botones de arriba o con Ctrl + Z y Ctrl + Y.
@@ -77,6 +78,7 @@ Desktop app for signing PDF documents. Everything happens on your computer: no f
 
 - Opens a PDF with the button or by dragging it onto the window.
 - Creates your signature and initials in three ways: drawing them with a mouse or pen (with pressure), from a photo, or by typing your name.
+- Improves a drawn signature: the "Improve strokes" button smooths out mouse shake, with adjustable intensity and without losing the original drawing.
 - Places your signature, text and marks (cross, check mark, dot, box and line). You can move them anywhere in the document and resize them.
 - Lets you select anything you added with the arrow, then move, copy, cut, paste, resize or delete it with the buttons, the keyboard or the right mouse button.
 - Undoes and redoes any change with the buttons at the top or with Ctrl + Z and Ctrl + Y.

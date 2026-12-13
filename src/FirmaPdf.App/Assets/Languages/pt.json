@@ -33,6 +33,8 @@
   "PadHint": "Assine aqui com o rato ou a caneta",
   "UndoStroke": "Anular traço",
   "ClearAll": "Apagar tudo",
+  "Improve": "Melhorar o traço",
+  "ImproveHint": "Suaviza o tremor e as imperfeições. Prima novamente para recuperar o traço original.",
   "ImageHint": "Escolha uma foto da sua assinatura em papel branco.\nO fundo é removido automaticamente.",
   "ChooseImage": "Escolher imagem…",
   "Intensity": "Intensidade",

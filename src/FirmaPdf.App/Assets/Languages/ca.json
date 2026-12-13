@@ -33,6 +33,8 @@
   "PadHint": "Signa aquí amb el ratolí o el llapis",
   "UndoStroke": "Desfés el traç",
   "ClearAll": "Esborra-ho tot",
+  "Improve": "Millora el traç",
+  "ImproveHint": "Suavitza el tremolor i les imperfeccions. Torna a prémer per recuperar el traç original.",
   "ImageHint": "Tria una foto de la teva signatura sobre paper blanc.\nEl fons s'elimina automàticament.",
   "ChooseImage": "Tria una imatge…",
   "Intensity": "Intensitat",

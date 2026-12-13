@@ -33,6 +33,8 @@
   "PadHint": "Hier mit Maus oder Stift unterschreiben",
   "UndoStroke": "Strich rückgängig",
   "ClearAll": "Alles löschen",
+  "Improve": "Strich verbessern",
+  "ImproveHint": "Glättet Zittern und Unregelmäßigkeiten. Erneut drücken, um den ursprünglichen Strich wiederherzustellen.",
   "ImageHint": "Wähle ein Foto deiner Unterschrift auf weißem Papier.\nDer Hintergrund wird automatisch entfernt.",
   "ChooseImage": "Bild auswählen…",
   "Intensity": "Intensität",

@@ -96,6 +96,60 @@ public sealed class InterfaceTests : IDisposable
     }
 
     [AvaloniaFact]
+    public async Task A_shaky_signature_can_be_improved_and_restored()
+    {
+        var (window, view) = await OpenAsync();
+        Click(window, Center(view.Signatures.Children[0], window));
+        await PumpAsync(200);
+        var dialog = window.GetVisualDescendants().OfType<SignatureDialog>().Single();
+        Assert.False(dialog.Smoothing.IsEnabled);
+
+        // Loops and a flourish, drawn with a trembling hand.
+        var random = new Random(7);
+        double Shake() => (random.NextDouble() - 0.5) * 5;
+        var origin = dialog.Pad.TranslatePoint(new Point(110, 120), window)!.Value;
+        Draw(Enumerable.Range(0, 130).Select(i => new Point(i * 2.1 + 22 * Math.Sin(i / 6.0) + Shake(), -45 * Math.Cos(i / 6.0) * (1 - i / 180.0) + Shake())));
+        Draw(Enumerable.Range(0, 60).Select(i => new Point(-20 + i * 6 + Shake(), 62 + 10 * Math.Sin(i / 14.0) + Shake())));
+        Draw([new(330, -50), new(345, 0), new(360, -50), new(375, 0)]);
+        await PumpAsync(50);
+        Capture(window, "18-trazo-original");
+        var raw = dialog.Pad.ToArtwork();
+
+        Click(window, Center(dialog.ImproveButton, window));
+        await PumpAsync(50);
+        Capture(window, "19-trazo-mejorado");
+        var improved = dialog.Pad.ToArtwork();
+        Assert.NotEqual(raw, improved);
+
+        dialog.Smoothing.Value = 1;
+        await PumpAsync(50);
+        Capture(window, "20-trazo-al-maximo");
+        Assert.NotEqual(improved, dialog.Pad.ToArtwork());
+        dialog.Smoothing.Value = 0.5;
+
+        // New strokes are improved too, and nothing is lost when it is turned off.
+        Draw([new(0, 0), new(20, 9), new(40, 0), new(60, 9), new(80, 0)]);
+        var drawn = dialog.Pad.ToArtwork();
+        Click(window, Center(dialog.ImproveButton, window));
+        Assert.NotEqual(drawn, dialog.Pad.ToArtwork());
+        Click(window, Center(dialog.UndoButton, window));
+        Assert.Equal(raw, dialog.Pad.ToArtwork());
+
+        Click(window, Center(dialog.ImproveButton, window));
+        Click(window, Center(dialog.SaveButton, window));
+        await PumpAsync(100);
+        Assert.Equal(improved, new SignatureStore(_folder).Load().Signature);
+
+        void Draw(IEnumerable<Point> points)
+        {
+            var all = points.Select(p => origin + p).ToList();
+            window.MouseDown(all[0], MouseButton.Left);
+            foreach (var point in all) window.MouseMove(point);
+            window.MouseUp(all[^1], MouseButton.Left);
+        }
+    }
+
+    [AvaloniaFact]
     public async Task Typed_signature_can_be_saved()
     {
         var (window, view) = await OpenAsync();

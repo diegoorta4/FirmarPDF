@@ -50,6 +50,42 @@ public class DrawingTests
         Assert.True(hard.Height > soft.Height * 1.5);
     }
 
+    [Fact]
+    public void Smoothing_removes_the_shake_but_keeps_the_ends()
+    {
+        var shaky = Stroke(Enumerable.Range(0, 101).Select(i => (i * 3.0, 40 + 3 * Math.Sin(i * 3 * Math.Tau / 18))));
+
+        var raw = InkStroke.ToArtwork([shaky], InkColor.Blue)!;
+        var smooth = InkStroke.ToArtwork([shaky.Smoothed(0.5)], InkColor.Blue)!;
+
+        Assert.True(raw.Height > 8);
+        Assert.True(smooth.Height < 5.5, $"{smooth.Height}");
+        Assert.Equal(raw.Width, smooth.Width, 3.0);
+    }
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(0.5)]
+    [InlineData(1)]
+    public void Smoothing_keeps_the_size_of_loops(double strength)
+    {
+        var loop = Stroke(Enumerable.Range(0, 81).Select(i => (100 + 25 * Math.Cos(i * Math.Tau / 80), 100 + 25 * Math.Sin(i * Math.Tau / 80))));
+
+        var raw = InkStroke.ToArtwork([loop], InkColor.Blue)!;
+        var smooth = InkStroke.ToArtwork([loop.Smoothed(strength)], InkColor.Blue)!;
+
+        Assert.InRange(smooth.Width / raw.Width, 0.88, 1.05);
+        Assert.InRange(smooth.Height / raw.Height, 0.88, 1.05);
+    }
+
+    [Fact]
+    public void Smoothing_keeps_dots_and_empty_strokes()
+    {
+        Assert.Null(InkStroke.ToArtwork([new InkStroke(false).Smoothed(1)], InkColor.Blue));
+        var dot = Stroke([(50, 50)]);
+        Assert.Equal(InkStroke.ToArtwork([dot], InkColor.Blue), InkStroke.ToArtwork([dot.Smoothed(1)], InkColor.Blue));
+    }
+
     [Theory]
     [InlineData(MarkKind.Cross)]
     [InlineData(MarkKind.Check)]
@@ -87,6 +123,14 @@ public class DrawingTests
     {
         Assert.Null(PhotoSignature.Extract(ShadedPhoto(withInk: false), InkColor.Blue));
         Assert.Null(PhotoSignature.Extract([1, 2, 3], InkColor.Blue));
+    }
+
+    private static InkStroke Stroke(IEnumerable<(double X, double Y)> points)
+    {
+        var stroke = new InkStroke(usesPressure: false);
+        var time = 0;
+        foreach (var (x, y) in points) stroke.Add(new(x, y, 0.5, time += 8));
+        return stroke;
     }
 
     private static InkStroke HorizontalStroke(bool pen, double pressure)

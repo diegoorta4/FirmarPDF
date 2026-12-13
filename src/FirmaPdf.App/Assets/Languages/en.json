@@ -33,6 +33,8 @@
   "PadHint": "Sign here with the mouse or a pen",
   "UndoStroke": "Undo stroke",
   "ClearAll": "Clear all",
+  "Improve": "Improve strokes",
+  "ImproveHint": "Smooths out shakes and imperfections. Press again to get your original drawing back.",
   "ImageHint": "Choose a photo of your signature on white paper.\nThe background is removed automatically.",
   "ChooseImage": "Choose image…",
   "Intensity": "Intensity",

@@ -37,6 +37,8 @@ public sealed partial class SignatureDialog : UserControl
         Pad.Changed += Refresh;
         UndoButton.Click += (_, _) => Pad.UndoStroke();
         ClearButton.Click += (_, _) => Pad.Clear();
+        ImproveButton.IsCheckedChanged += (_, _) => UpdateSmoothing();
+        Smoothing.ValueChanged += (_, _) => UpdateSmoothing();
         ChooseImageButton.Click += async (_, _) => await ChooseImageAsync();
         Sensitivity.ValueChanged += async (_, _) => await ExtractImageAsync();
         NameBox.TextChanged += (_, _) => UpdateStyles();
@@ -65,6 +67,12 @@ public sealed partial class SignatureDialog : UserControl
         1 => ImagePreview.Artwork,
         _ => StyleList.SelectedItem is ArtworkView style ? style.Artwork : null,
     };
+
+    private void UpdateSmoothing()
+    {
+        Smoothing.IsEnabled = ImproveButton.IsChecked == true;
+        Pad.Smoothing = Smoothing.IsEnabled ? Smoothing.Value : null;
+    }
 
     private void Refresh()
     {
