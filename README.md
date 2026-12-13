@@ -8,6 +8,10 @@
 
 Aplicación de escritorio para firmar documentos PDF. Todo se hace en tu ordenador: ningún archivo se sube a Internet.
 
+## Descargar
+
+Descarga `FirmaPDF.exe` desde [Releases](https://github.com/diegoorta4/FirmaPDF/releases). No hace falta instalar nada. Necesita Windows 10 u 11 de 64 bits.
+
 ## Qué hace
 
 - Abre un PDF desde el botón o arrastrándolo a la ventana.
@@ -61,7 +65,7 @@ MIT. Consulta [LICENSE](LICENSE).
 
 ## Componentes de terceros
 
-Avalonia, PDFsharp 6.2 y PDFtoImage (MIT), PdfPig (Apache 2.0), PDFium y SkiaSharp (con sus propias licencias). Las fuentes Great Vibes, Sacramento, Allura y Mr Dafoe usan la SIL Open Font License, incluida junto a cada una.
+Avalonia, PDFsharp 6.2 y PDFtoImage (MIT), PdfPig (Apache 2.0), PDFium y SkiaSharp (con sus propias licencias). Las fuentes Great Vibes, Sacramento, Allura y Mr Dafoe usan la SIL Open Font License, incluida junto a cada una. Los textos completos están en [THIRD-PARTY-NOTICES.txt](THIRD-PARTY-NOTICES.txt).
 
 ---
 
@@ -74,6 +78,10 @@ Avalonia, PDFsharp 6.2 y PDFtoImage (MIT), PdfPig (Apache 2.0), PDFium y SkiaSha
 </p>
 
 Desktop app for signing PDF documents. Everything happens on your computer: no file is uploaded to the Internet.
+
+## Download
+
+Get `FirmaPDF.exe` from [Releases](https://github.com/diegoorta4/FirmaPDF/releases). There is nothing to install. It needs 64-bit Windows 10 or 11.
 
 ## What it does
 
@@ -128,4 +136,4 @@ MIT. See [LICENSE](LICENSE).
 
 ## Third-party components
 
-Avalonia, PDFsharp 6.2 and PDFtoImage (MIT), PdfPig (Apache 2.0), PDFium and SkiaSharp (under their own licenses). The Great Vibes, Sacramento, Allura and Mr Dafoe fonts use the SIL Open Font License, included next to each one.
+Avalonia, PDFsharp 6.2 and PDFtoImage (MIT), PdfPig (Apache 2.0), PDFium and SkiaSharp (under their own licenses). The Great Vibes, Sacramento, Allura and Mr Dafoe fonts use the SIL Open Font License, included next to each one. The full texts are in [THIRD-PARTY-NOTICES.txt](THIRD-PARTY-NOTICES.txt).
