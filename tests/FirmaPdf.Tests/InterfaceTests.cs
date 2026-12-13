@@ -346,6 +346,124 @@ public sealed class InterfaceTests : IDisposable
     }
 
     [AvaloniaFact]
+    public async Task Every_change_can_be_undone_and_redone()
+    {
+        var (window, view) = await OpenAsync();
+        var (undo, redo) = (view.HistoryBar.Children[0], view.HistoryBar.Children[1]);
+        Assert.False(undo.IsEnabled);
+        Assert.False(redo.IsEnabled);
+
+        // Place, move, resize, recolour and delete a mark.
+        Click(window, Center(view.Tools.Children[2], window));
+        var spot = view.Scroller.TranslatePoint(new Point(300, 300), window)!.Value;
+        Click(window, spot);
+        window.KeyPressQwerty(PhysicalKey.Escape, RawInputModifiers.None);
+        Click(window, spot);
+        await PumpAsync(50);
+        var item = view.Document.SelectedItem!;
+        var placed = item.Area;
+        var blue = item.Artwork.GetInk();
+        Assert.True(undo.IsEnabled);
+
+        window.MouseDown(spot, MouseButton.Left);
+        window.MouseMove(spot + new Point(80, 60));
+        window.MouseUp(spot + new Point(80, 60), MouseButton.Left);
+        var moved = item.Area;
+        Assert.NotEqual(placed, moved);
+        window.KeyPressQwerty(PhysicalKey.NumPadAdd, RawInputModifiers.None);
+        var bigger = item.Area;
+        await PickAsync(window, view.MarkInk, "#FF0000");
+        var red = item.Artwork.GetInk();
+        Assert.NotEqual(blue, red);
+        view.Document.Focus();
+        window.KeyPressQwerty(PhysicalKey.Delete, RawInputModifiers.None);
+        Assert.False(view.SaveButton.IsEnabled);
+
+        // Back with the keyboard: what reappears or changes is selected, and the panel follows it.
+        window.KeyPressQwerty(PhysicalKey.Z, RawInputModifiers.Control);
+        await PumpAsync(50);
+        Assert.Same(item, view.Document.SelectedItem);
+        Assert.Equal(red, view.MarkInk.Ink);
+        Assert.True(view.SaveButton.IsEnabled);
+        window.KeyPressQwerty(PhysicalKey.Z, RawInputModifiers.Control);
+        Assert.Equal(blue, item.Artwork.GetInk());
+        Assert.Equal(blue, view.MarkInk.Ink);
+        Assert.Equal(bigger, item.Area);
+        window.KeyPressQwerty(PhysicalKey.Z, RawInputModifiers.Control);
+        Assert.Equal(moved, item.Area);
+        await PumpAsync(50);
+        Capture(window, "17-deshacer");
+
+        // And with the buttons.
+        Click(window, Center(undo, window));
+        Assert.Equal(placed, item.Area);
+        Click(window, Center(undo, window));
+        Assert.Empty(view.Document.GetPlacedItems());
+        Assert.Null(view.Document.SelectedItem);
+        Assert.False(undo.IsEnabled);
+        Assert.False(view.HasUnsavedChanges);
+
+        Click(window, Center(redo, window));
+        Assert.Equal(placed, view.Document.SelectedItem!.Area);
+        window.KeyPressQwerty(PhysicalKey.Y, RawInputModifiers.Control);
+        Assert.Equal(moved, item.Area);
+        window.KeyPressQwerty(PhysicalKey.Z, RawInputModifiers.Control | RawInputModifiers.Shift);
+        Assert.Equal(bigger, item.Area);
+
+        // The restored item still works, and a new change drops what was left to redo.
+        await PumpAsync(50);
+        var center = Center(item, window);
+        window.MouseDown(center, MouseButton.Left);
+        window.MouseMove(center + new Point(0, 50));
+        window.MouseUp(center + new Point(0, 50), MouseButton.Left);
+        Assert.True(item.Area.Y > bigger.Y);
+        Assert.False(redo.IsEnabled);
+    }
+
+    [AvaloniaFact]
+    public async Task Text_edits_are_undone_and_opening_another_document_forgets_them()
+    {
+        var (window, view) = await OpenAsync();
+        Click(window, Center(view.Tools.Children[1], window));
+        view.FillText.Text = "Hola";
+        await PumpAsync(50);
+        Click(window, Center(view.PlaceTextButton, window));
+        Click(window, view.Scroller.TranslatePoint(new Point(330, 420), window)!.Value);
+        await PumpAsync(50);
+        var item = view.Document.SelectedItem!;
+        // Bigger than the size box allows, which must not shrink it when undoing.
+        view.Document.ScaleSelected(16);
+        var original = item.Text;
+        Assert.True(original!.Size > 144);
+        await PumpAsync(50);
+
+        // Letters typed in a row are one step.
+        view.FillText.Text = "Hola m";
+        await PumpAsync(50);
+        view.FillText.Text = "Hola mundo";
+        await PumpAsync(50);
+        Assert.Equal("Hola mundo", item.Text!.Text);
+        view.Document.Focus();
+        window.KeyPressQwerty(PhysicalKey.Z, RawInputModifiers.Control);
+        await PumpAsync(50);
+        Assert.Equal(original, item.Text);
+        Assert.Equal("Hola", view.FillText.Text);
+
+        // Showing the old text in the panel is not a new change.
+        Assert.True(view.HistoryBar.Children[1].IsEnabled);
+        window.KeyPressQwerty(PhysicalKey.Y, RawInputModifiers.Control);
+        await PumpAsync(50);
+        Assert.Equal("Hola mundo", view.FillText.Text);
+        Assert.Single(view.Document.GetPlacedItems());
+
+        for (var i = 0; i < 3; i++) window.KeyPressQwerty(PhysicalKey.Z, RawInputModifiers.Control);
+        Assert.Empty(view.Document.GetPlacedItems());
+        Assert.True(view.HistoryBar.Children[1].IsEnabled);
+        await view.OpenPathAsync(Path.Combine(_folder, "contrato.pdf"));
+        Assert.All(view.HistoryBar.Children, b => Assert.False(b.IsEnabled));
+    }
+
+    [AvaloniaFact]
     public async Task Damaged_file_shows_a_message()
     {
         var view = new MainView(_folder);

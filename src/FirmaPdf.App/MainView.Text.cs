@@ -30,7 +30,11 @@ public sealed partial class MainView
         MarkInk.Ink = _markInk;
         _ = LoadFontListAsync();
 
-        FillText.TextChanged += (_, _) => ApplyText();
+        // It arrives late, also for the text that selecting an item has just written in the box.
+        FillText.TextChanged += (_, _) =>
+        {
+            if (CurrentText().Text != Document.SelectedItem?.Text?.Text) ApplyText();
+        };
         FontList.SelectionChanged += (_, _) => ApplyText();
         FontSizeBox.ValueChanged += (_, _) => ApplyText();
         BoldButton.IsCheckedChanged += (_, _) => ApplyText();

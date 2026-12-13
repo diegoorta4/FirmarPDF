@@ -73,6 +73,8 @@
   "Copy": "Copier (Ctrl + C)",
   "Cut": "Couper (Ctrl + X)",
   "Paste": "Coller (Ctrl + V)",
+  "Undo": "Annuler (Ctrl + Z)",
+  "Redo": "Rétablir (Ctrl + Y)",
   "Smaller": "Plus petit (−)",
   "Bigger": "Plus grand (+)",
   "DeleteKey": "Supprimer (Suppr)",

@@ -73,7 +73,7 @@ public sealed partial class DocumentView : Canvas
     public bool HasItems => _items.Count > 0;
     public PlacedItemView? SelectedItem => _selected;
 
-    /// <summary>Raised when an item is added, moved, resized or removed.</summary>
+    /// <summary>Raised when an item is added, changed or removed, and when a document is loaded.</summary>
     public event Action? ItemsChanged;
 
     /// <summary>Raised when another item, or none, is selected, and when the selected text changes size.</summary>
@@ -103,6 +103,8 @@ public sealed partial class DocumentView : Canvas
             _pages.Add(new PageSlot { Image = image });
             Children.Add(new Border { Background = Brushes.White, Child = image, IsHitTestVisible = false });
         }
+        _history.Reset([]);
+        ItemsChanged?.Invoke();
         ArrangeAll();
         Scroller.Offset = default;
         Dispatcher.UIThread.Post(RenderVisiblePages, DispatcherPriority.Background);
@@ -170,7 +172,7 @@ public sealed partial class DocumentView : Canvas
         if (_selected is null) return;
         _selected.Artwork = _selected.Artwork.WithInk(ink);
         if (_selected.Text is not null) _selected.Text = _selected.Text with { Ink = ink };
-        ItemsChanged?.Invoke();
+        OnItemsChanged(("color", _selected));
     }
 
     /// <summary>Rewrites the selected text. Blank text is ignored, so it never vanishes while typing.</summary>
@@ -183,7 +185,7 @@ public sealed partial class DocumentView : Canvas
         item.Area = KeepInsidePage(item.Area with { Width = art.Width * scale, Height = art.Height * scale });
         SyncTextSize(item);
         item.Arrange(Scale);
-        ItemsChanged?.Invoke();
+        OnItemsChanged(("text", item));
     }
 
     public void DeleteSelected()
@@ -225,7 +227,7 @@ public sealed partial class DocumentView : Canvas
             CancelPlacement();
             Select(item);
         }
-        ItemsChanged?.Invoke();
+        OnItemsChanged();
     }
 
     private PlacedItemView AddItem(Artwork artwork, TextSpec? text, RectD area)
@@ -278,7 +280,7 @@ public sealed partial class DocumentView : Canvas
         if (_selected == item) Select(null);
         _items.Remove(item);
         Children.Remove(item);
-        ItemsChanged?.Invoke();
+        OnItemsChanged();
     }
 
     private void OnItemPressed(object? sender, PointerPressedEventArgs e)
@@ -338,7 +340,7 @@ public sealed partial class DocumentView : Canvas
         item.Area = KeepInsidePage(item.Area);
         SyncTextSize(item);
         item.Arrange(Scale);
-        ItemsChanged?.Invoke();
+        OnItemsChanged();
         SelectionChanged?.Invoke();
     }
 

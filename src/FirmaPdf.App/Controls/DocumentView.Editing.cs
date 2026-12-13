@@ -48,7 +48,7 @@ public sealed partial class DocumentView
         // The next copy goes next to this one, instead of hiding it.
         _copied = _copied! with { Area = item.Area };
         Select(item);
-        ItemsChanged?.Invoke();
+        OnItemsChanged();
     }
 
     /// <summary>Makes the selected item bigger or smaller around its centre.</summary>
@@ -58,21 +58,22 @@ public sealed partial class DocumentView
         var width = Math.Max(MinItemWidth, item.Area.Width * factor);
         var height = width * item.Artwork.Height / item.Artwork.Width;
         var center = item.Area.Center;
-        MoveTo(item, new(center.X - width / 2, center.Y - height / 2, width, height));
+        MoveTo(item, new(center.X - width / 2, center.Y - height / 2, width, height), "scale");
     }
 
     /// <summary>Moves the selected item some points.</summary>
     public void NudgeSelected(double dx, double dy)
     {
-        if (_selected is { } item) MoveTo(item, item.Area with { X = item.Area.X + dx, Y = item.Area.Y + dy });
+        if (_selected is not { } item) return;
+        MoveTo(item, item.Area with { X = item.Area.X + dx, Y = item.Area.Y + dy }, "nudge");
     }
 
-    private void MoveTo(PlacedItemView item, RectD area)
+    private void MoveTo(PlacedItemView item, RectD area, string group)
     {
         item.Area = KeepInsidePage(area);
         SyncTextSize(item);
         item.Arrange(Scale);
-        ItemsChanged?.Invoke();
+        OnItemsChanged((group, item));
         SelectionChanged?.Invoke();
     }
 

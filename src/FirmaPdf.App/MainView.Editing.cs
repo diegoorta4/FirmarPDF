@@ -17,7 +17,10 @@ public sealed partial class MainView
     private const string BiggerIcon = "M7 2H9V7H14V9H9V14H7V9H2V7H7Z";
     private const string DeleteIcon = "M6 1H10V2H14V4H2V2H6Z M3 5H13L12 15H4Z";
 
-    private readonly List<(InputElement Control, bool NeedsSelection)> _editCommands = [];
+    private const string UndoIcon = "M6 2V5H10A4.5 4.5 0 0 1 10 14H4V12H10A2.5 2.5 0 0 0 10 7H6V10L1 6Z";
+    private const string RedoIcon = "M10 2V5H6A4.5 4.5 0 0 0 6 14H12V12H6A2.5 2.5 0 0 1 6 7H10V10L15 6Z";
+
+    private readonly List<(InputElement Control, Func<bool> IsAvailable)> _editCommands = [];
     private Button _selectTool = null!;
     private Point? _menuPosition;
 
@@ -30,12 +33,15 @@ public sealed partial class MainView
         ContextItems = menu.Items.OfType<MenuItem>();
         AddCommand("Copy", CopyIcon, Document.CopySelected);
         AddCommand("Cut", CutIcon, Document.CutSelected);
-        AddCommand("Paste", PasteIcon, () => Document.Paste(), () => Document.Paste(_menuPosition), needsSelection: false);
+        AddCommand("Paste", PasteIcon, () => Document.Paste(), () => Document.Paste(_menuPosition), () => Document.CanPaste);
         AddCommand("Smaller", SmallerIcon, () => Document.ScaleSelected(1 / SizeStep));
         AddCommand("Bigger", BiggerIcon, () => Document.ScaleSelected(SizeStep));
         AddCommand("DeleteKey", DeleteIcon, Document.DeleteSelected);
+        AddButton(HistoryBar, "Undo", UndoIcon, Document.Undo, () => Document.CanUndo);
+        AddButton(HistoryBar, "Redo", RedoIcon, Document.Redo, () => Document.CanRedo);
 
         Document.SelectionChanged += UpdateEditCommands;
+        Document.ItemsChanged += UpdateEditCommands;
         Document.AddHandler(ContextRequestedEvent, (_, e) =>
         {
             if (Document.SelectedItem is null && !Document.CanPaste) return;
@@ -45,21 +51,27 @@ public sealed partial class MainView
         });
         UpdateEditCommands();
 
-        void AddCommand(string key, string icon, Action action, Action? fromMenu = null, bool needsSelection = true)
+        void AddCommand(string key, string icon, Action action, Action? fromMenu = null, Func<bool>? isAvailable = null)
         {
-            // Not focusable, so the keyboard keeps acting on the document.
-            var button = new Button { Content = Icon(icon), Classes = { "tool" }, Focusable = false };
-            Localizer.Bind(button, ToolTip.TipProperty, key);
-            button.Click += (_, _) => action();
-            EditBar.Children.Add(button);
+            isAvailable ??= () => Document.SelectedItem is not null;
+            AddButton(EditBar, key, icon, action, isAvailable);
 
             var item = new MenuItem { Icon = Icon(icon) };
             Localizer.Bind(item, MenuItem.HeaderProperty, key);
             item.Click += (_, _) => (fromMenu ?? action)();
             menu.Items.Add(item);
 
-            _editCommands.Add((button, needsSelection));
-            _editCommands.Add((item, needsSelection));
+            _editCommands.Add((item, isAvailable));
+        }
+
+        void AddButton(Panel bar, string key, string icon, Action action, Func<bool> isAvailable)
+        {
+            // Not focusable, so the keyboard keeps acting on the document.
+            var button = new Button { Content = Icon(icon), Classes = { "tool" }, Focusable = false };
+            Localizer.Bind(button, ToolTip.TipProperty, key);
+            button.Click += (_, _) => action();
+            bar.Children.Add(button);
+            _editCommands.Add((button, isAvailable));
         }
     }
 
@@ -67,9 +79,7 @@ public sealed partial class MainView
 
     private void UpdateEditCommands()
     {
-        var selected = Document.SelectedItem is not null;
-        foreach (var (control, needsSelection) in _editCommands)
-            control.IsEnabled = needsSelection ? selected : Document.CanPaste;
+        foreach (var (control, isAvailable) in _editCommands) control.IsEnabled = isAvailable();
     }
 
     private void UseSelectTool()
@@ -82,7 +92,7 @@ public sealed partial class MainView
         Document.Focus();
     }
 
-    /// <summary>Runs the command of a key on the selected item. Never called while typing.</summary>
+    /// <summary>Runs the editing command of a key. Never called while typing.</summary>
     private bool EditWithKey(Key key, KeyModifiers modifiers)
     {
         var step = modifiers == KeyModifiers.Shift ? 10 : 1;
@@ -91,6 +101,8 @@ public sealed partial class MainView
             (Key.C, KeyModifiers.Control) => Document.CopySelected,
             (Key.X, KeyModifiers.Control) => Document.CutSelected,
             (Key.V, KeyModifiers.Control) => () => Document.Paste(),
+            (Key.Z, KeyModifiers.Control) => Document.Undo,
+            (Key.Y, KeyModifiers.Control) or (Key.Z, KeyModifiers.Control | KeyModifiers.Shift) => Document.Redo,
             (Key.Delete, KeyModifiers.None) => Document.DeleteSelected,
             (Key.OemPlus or Key.Add, KeyModifiers.None) => () => Document.ScaleSelected(SizeStep),
             (Key.OemMinus or Key.Subtract, KeyModifiers.None) => () => Document.ScaleSelected(1 / SizeStep),

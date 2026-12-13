@@ -73,6 +73,8 @@
   "Copy": "Kopieren (Strg + C)",
   "Cut": "Ausschneiden (Strg + X)",
   "Paste": "Einfügen (Strg + V)",
+  "Undo": "Rückgängig (Strg + Z)",
+  "Redo": "Wiederholen (Strg + Y)",
   "Smaller": "Kleiner (−)",
   "Bigger": "Größer (+)",
   "DeleteKey": "Löschen (Entf)",
