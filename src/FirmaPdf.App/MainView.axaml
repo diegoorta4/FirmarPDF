@@ -35,6 +35,7 @@
 
             <TextBlock Classes="section" Text="{l:T FillSection}" />
             <StackPanel x:Name="Tools" Orientation="Horizontal" Spacing="2" Margin="-6,0,0,0" />
+            <StackPanel x:Name="EditBar" Orientation="Horizontal" Spacing="2" Margin="-6,4,0,0" />
             <StackPanel x:Name="TextPanel" IsVisible="False" Spacing="8" Margin="0,10,0,0">
               <TextBlock x:Name="TextHeading" FontWeight="SemiBold" Text="{l:T NewText}" />
               <TextBox x:Name="FillText" PlaceholderText="{l:T TypeText}" MaxLength="200" />

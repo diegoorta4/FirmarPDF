@@ -154,7 +154,7 @@ public sealed partial class MainView
     {
         var text = CurrentText();
         if (TextOutliner.CreateLine(text) is not { } art) return;
-        Place((Button)Tools.Children[0], art, art.Width * text.Size / TextOutliner.FontSize, repeat: false, text);
+        Place(_textTool, art, art.Width * text.Size / TextOutliner.FontSize, repeat: false, text);
         if (Document.IsPlacing) _placeAgain = PlaceText;
     }
 

@@ -49,10 +49,18 @@ public sealed class Localizer : INotifyPropertyChanged
         PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(Current)));
     }
 
+    /// <summary>Keys that were asked for and do not exist. The tests check that it stays empty.</summary>
+    internal static HashSet<string> Missing { get; } = [];
+
     /// <summary>The text in the current language, for things that are only shown once.</summary>
     public static string T(string key, params object[] args)
     {
-        var text = Instance._texts[Instance.Current][key];
+        // A binding hides exceptions, so a missing text shows its key instead of leaving a gap.
+        if (!Instance._texts[Instance.Current].TryGetValue(key, out var text))
+        {
+            Missing.Add(key);
+            return key;
+        }
         return args.Length == 0
             ? text
             : string.Format(CultureInfo.CurrentCulture, text, [.. args.Select(a => a is Term term ? T(term.Key) : a)]);

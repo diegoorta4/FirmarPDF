@@ -31,6 +31,7 @@ public sealed partial class MainView : UserControl
     private byte[]? _pdf;
     private string? _path;
     private string _name = "";
+    private Button _textTool = null!;
     private SignatureDialog? _signatureDialog;
     private TopLevel? _topLevel;
 
@@ -59,7 +60,7 @@ public sealed partial class MainView : UserControl
         };
         Document.PlacementEnded += () =>
         {
-            Activate(null);
+            Activate(_selectTool);
             _placeAgain = null;
             ShowStatus("MoveHint");
         };
@@ -74,6 +75,7 @@ public sealed partial class MainView : UserControl
         ShowLanguages();
         SetUpTextPanel();
         BuildTools();
+        SetUpEditing();
         BuildSignatures();
     }
 
@@ -113,6 +115,11 @@ public sealed partial class MainView : UserControl
             return;
         }
         if (e.Source is TextBox && e.Key != Key.Escape && e.KeyModifiers == KeyModifiers.None) return;
+        if (e.Source is not TextBox && EditWithKey(e.Key, e.KeyModifiers))
+        {
+            e.Handled = true;
+            return;
+        }
         var ctrl = e.KeyModifiers.HasFlag(KeyModifiers.Control);
         switch (e.Key)
         {
@@ -120,7 +127,6 @@ public sealed partial class MainView : UserControl
                 Document.CancelPlacement();
                 Document.ClearSelection();
                 break;
-            case Key.Delete: Document.DeleteSelected(); break;
             case Key.O when ctrl: await ChoosePdfAsync(); break;
             case Key.S when ctrl && SaveButton.IsEnabled: await SaveAsync(); break;
             case Key.OemPlus or Key.Add when ctrl: SetZoom(Document.Zoom * 1.2); break;
@@ -279,13 +285,16 @@ public sealed partial class MainView : UserControl
 
     private void BuildTools()
     {
-        var text = new Button { Content = "A", FontWeight = FontWeight.Bold, Padding = default };
-        AddTool(text, "Text", ToggleTextPanel);
+        _selectTool = new Button { Content = Icon(ArrowIcon) };
+        AddTool(_selectTool, "SelectTool", UseSelectTool);
+        _textTool = new Button { Content = "A", FontWeight = FontWeight.Bold, Padding = default };
+        AddTool(_textTool, "Text", ToggleTextPanel);
         AddMark(MarkKind.Cross, "Cross", 11);
         AddMark(MarkKind.Check, "Check", 13);
         AddMark(MarkKind.Dot, "Dot", 7);
         AddMark(MarkKind.Box, "Box", 60);
         AddMark(MarkKind.Line, "Line", 110);
+        Activate(_selectTool);
 
         void AddMark(MarkKind kind, string tip, double width)
         {

@@ -74,7 +74,7 @@ public sealed class InterfaceTests : IDisposable
     public async Task Marks_repeat_until_escape_and_resizing_keeps_proportions()
     {
         var (window, view) = await OpenAsync();
-        Click(window, Center(view.Tools.Children[2], window));
+        Click(window, Center(view.Tools.Children[3], window));
         var first = view.Scroller.TranslatePoint(new Point(250, 200), window)!.Value;
         Click(window, first);
         Click(window, first + new Point(120, 0));
@@ -118,7 +118,7 @@ public sealed class InterfaceTests : IDisposable
     public async Task Text_starts_like_the_document_and_can_be_restyled_after_placing()
     {
         var (window, view) = await OpenAsync(FontTests.TextPdf(scale: 1));
-        Click(window, Center(view.Tools.Children[0], window));
+        Click(window, Center(view.Tools.Children[1], window));
         await PumpAsync(100);
         Assert.Equal("Times New Roman", view.FontList.SelectedItem);
         Assert.Equal(11, view.FontSizeBox.Value);
@@ -163,7 +163,7 @@ public sealed class InterfaceTests : IDisposable
         var (window, view) = await OpenAsync();
 
         // While a mark is being placed, the new colour applies to it straight away.
-        Click(window, Center(view.Tools.Children[1], window));
+        Click(window, Center(view.Tools.Children[2], window));
         await PickAsync(window, view.MarkInk, "#00B050");
         var spot = view.Scroller.TranslatePoint(new Point(250, 200), window)!.Value;
         Click(window, spot);
@@ -210,7 +210,7 @@ public sealed class InterfaceTests : IDisposable
     {
         new SignatureStore(_folder).Save(new(Marks.Create(MarkKind.Check, InkColor.Blue)));
         var (window, view) = await OpenAsync(FontTests.TextPdf(scale: 1));
-        Click(window, Center(view.Tools.Children[0], window));
+        Click(window, Center(view.Tools.Children[1], window));
         view.FillText.Text = "Hola";
         await PumpAsync(50);
         Click(window, Center(view.PlaceTextButton, window));
@@ -259,6 +259,93 @@ public sealed class InterfaceTests : IDisposable
     }
 
     [AvaloniaFact]
+    public async Task Arrow_selects_and_items_can_be_copied_resized_and_deleted()
+    {
+        var (window, view) = await OpenAsync();
+        Assert.Contains("active", view.Tools.Children[0].Classes);
+        Assert.All(view.EditBar.Children, button => Assert.False(button.IsEnabled));
+
+        Click(window, Center(view.Tools.Children[3], window));
+        Assert.DoesNotContain("active", view.Tools.Children[0].Classes);
+        var spot = view.Scroller.TranslatePoint(new Point(250, 200), window)!.Value;
+        Click(window, spot);
+        Click(window, Center(view.Tools.Children[0], window));
+        Assert.False(view.Document.IsPlacing);
+        Assert.Contains("active", view.Tools.Children[0].Classes);
+
+        Click(window, spot);
+        await PumpAsync(50);
+        var original = view.Document.SelectedItem!;
+        Click(window, Center(view.EditBar.Children[4], window));
+        Click(window, Center(view.EditBar.Children[4], window));
+        window.KeyPressQwerty(PhysicalKey.NumPadAdd, RawInputModifiers.None);
+        Assert.Equal(13 * Math.Pow(1.1, 3), original.Area.Width, 3);
+
+        // Copied with the keyboard, pasted with the button: next to the original, and selected.
+        window.KeyPressQwerty(PhysicalKey.C, RawInputModifiers.Control);
+        Click(window, Center(view.EditBar.Children[2], window));
+        await PumpAsync(50);
+        var copy = view.Document.SelectedItem!;
+        Assert.NotSame(original, copy);
+        Assert.Equal(original.Area.X + 14, copy.Area.X, 3);
+        Assert.Equal(original.Area.Width, copy.Area.Width, 3);
+
+        var before = copy.Area;
+        window.KeyPressQwerty(PhysicalKey.ArrowRight, RawInputModifiers.None);
+        window.KeyPressQwerty(PhysicalKey.ArrowDown, RawInputModifiers.Shift);
+        Assert.Equal(before.X + 1, copy.Area.X, 3);
+        Assert.Equal(before.Y + 10, copy.Area.Y, 3);
+
+        // On another page, the copy appears where the person is looking.
+        view.Scroller.Offset = new Vector(0, view.Scroller.Extent.Height);
+        await PumpAsync(100);
+        window.KeyPressQwerty(PhysicalKey.V, RawInputModifiers.Control);
+        Assert.Equal([0, 0, 1], view.Document.GetPlacedItems().Select(i => i.PageIndex));
+
+        window.KeyPressQwerty(PhysicalKey.X, RawInputModifiers.Control);
+        Assert.Equal(2, view.Document.GetPlacedItems().Count);
+        Assert.Equal([false, false, true, false, false, false], view.EditBar.Children.Select(b => b.IsEnabled));
+
+        // The right button pastes where it was clicked.
+        var target = view.Scroller.TranslatePoint(new Point(500, 300), window)!.Value;
+        window.MouseMove(target);
+        window.MouseDown(target, MouseButton.Right);
+        window.MouseUp(target, MouseButton.Right);
+        await PumpAsync(400);
+        Capture(window, "15-menu-contextual");
+        var paste = view.ContextItems.Single(i => Equals(i.Header, "Pegar (Ctrl + V)"));
+        Click(window, Center(paste, window));
+        await PumpAsync(400);
+        var pasted = view.Document.SelectedItem!;
+        var center = Center(pasted, window);
+        Assert.Equal(target.X, center.X, 0);
+        Assert.Equal(target.Y, center.Y, 0);
+        Capture(window, "16-seleccionado");
+
+        window.KeyPressQwerty(PhysicalKey.Delete, RawInputModifiers.None);
+        Assert.Equal(2, view.Document.GetPlacedItems().Count);
+    }
+
+    [AvaloniaFact]
+    public async Task Copy_and_delete_keys_belong_to_the_text_box_while_typing()
+    {
+        var (window, view) = await OpenAsync();
+        Click(window, Center(view.Tools.Children[1], window));
+        view.FillText.Text = "Hola";
+        await PumpAsync(50);
+        Click(window, Center(view.PlaceTextButton, window));
+        Click(window, view.Scroller.TranslatePoint(new Point(330, 420), window)!.Value);
+        await PumpAsync(50);
+
+        view.FillText.Focus();
+        window.KeyPressQwerty(PhysicalKey.Delete, RawInputModifiers.None);
+        window.KeyPressQwerty(PhysicalKey.C, RawInputModifiers.Control);
+
+        Assert.Single(view.Document.GetPlacedItems());
+        Assert.False(view.Document.CanPaste);
+    }
+
+    [AvaloniaFact]
     public async Task Damaged_file_shows_a_message()
     {
         var view = new MainView(_folder);
@@ -273,7 +360,11 @@ public sealed class InterfaceTests : IDisposable
         Assert.True(view.Welcome.IsVisible);
     }
 
-    public void Dispose() => Directory.Delete(_folder, recursive: true);
+    public void Dispose()
+    {
+        Directory.Delete(_folder, recursive: true);
+        Assert.Empty(Localizer.Missing);
+    }
 
     private static string? Screenshots => Environment.GetEnvironmentVariable("FIRMAPDF_SCREENSHOTS");
 

@@ -16,7 +16,7 @@ namespace FirmaPdf.App.Controls;
 /// The open document: every page in one column, with the placed items on top. Items share one
 /// surface, so they can be dragged freely from one page to another.
 /// </summary>
-public sealed class DocumentView : Canvas
+public sealed partial class DocumentView : Canvas
 {
     private const double PageGap = 18;
     private const double MinItemWidth = 5;
@@ -40,6 +40,7 @@ public sealed class DocumentView : Canvas
     private PlacedItemView? _selected;
     private PlacedItemView? _dragged;
     private bool _resizing;
+    private RectD _areaBeforeDrag;
     private Point _grab;
     private Point _pointerInScroller;
 
@@ -218,11 +219,18 @@ public sealed class DocumentView : Canvas
         if (_placement is null || !e.GetCurrentPoint(this).Properties.IsLeftButtonPressed) return;
         e.Handled = true;
         Focus();
-        var item = new PlacedItemView(_placement.Artwork)
+        var item = AddItem(_placement.Artwork, _placement.Text, AreaAround(e.GetPosition(this), _placement));
+        if (!_placement.Repeat)
         {
-            Area = KeepInsidePage(AreaAround(e.GetPosition(this), _placement)),
-            Text = _placement.Text,
-        };
+            CancelPlacement();
+            Select(item);
+        }
+        ItemsChanged?.Invoke();
+    }
+
+    private PlacedItemView AddItem(Artwork artwork, TextSpec? text, RectD area)
+    {
+        var item = new PlacedItemView(artwork) { Area = KeepInsidePage(area), Text = text };
         SyncTextSize(item);
         item.PointerPressed += OnItemPressed;
         item.PointerMoved += OnItemMoved;
@@ -232,12 +240,7 @@ public sealed class DocumentView : Canvas
         item.Arrange(Scale);
         _items.Add(item);
         Children.Add(item);
-        if (!_placement.Repeat)
-        {
-            CancelPlacement();
-            Select(item);
-        }
-        ItemsChanged?.Invoke();
+        return item;
     }
 
     private RectD AreaAround(Point pointer, Placement placement)
@@ -280,10 +283,13 @@ public sealed class DocumentView : Canvas
 
     private void OnItemPressed(object? sender, PointerPressedEventArgs e)
     {
-        if (sender is not PlacedItemView item || !e.GetCurrentPoint(item).Properties.IsLeftButtonPressed) return;
+        if (sender is not PlacedItemView item) return;
         e.Handled = true;
         Focus();
         Select(item);
+        // The right button only selects: its menu comes next.
+        if (!e.GetCurrentPoint(item).Properties.IsLeftButtonPressed) return;
+        _areaBeforeDrag = item.Area;
         _dragged = item;
         _resizing = ReferenceEquals(e.Source, item.ResizeHandle);
         var corner = _resizing
@@ -327,6 +333,8 @@ public sealed class DocumentView : Canvas
         _autoScroll.Stop();
         if (_dragged is not { } item) return;
         _dragged = null;
+        // A click without moving is only a selection, not a change to save.
+        if (item.Area == _areaBeforeDrag) return;
         item.Area = KeepInsidePage(item.Area);
         SyncTextSize(item);
         item.Arrange(Scale);
