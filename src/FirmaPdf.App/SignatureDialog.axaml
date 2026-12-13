@@ -1,6 +1,7 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:c="using:FirmaPdf.App.Controls"
+             xmlns:l="using:FirmaPdf.App"
              x:Class="FirmaPdf.App.SignatureDialog"
              Width="620">
   <Border Background="#2B2B2B" CornerRadius="10" Padding="24" BoxShadow="0 12 40 0 #80000000">
@@ -8,45 +9,45 @@
       <TextBlock x:Name="Heading" FontSize="20" FontWeight="SemiBold" />
 
       <TabControl x:Name="Tabs" Padding="0" Height="300">
-        <TabItem Header="Dibujar" FontSize="15">
+        <TabItem Header="{l:T Draw}" FontSize="15">
           <Grid RowDefinitions="*,Auto" Margin="0,12,0,0">
             <Border Background="White" CornerRadius="6">
               <Panel>
                 <Border Height="1" Background="#C8C8C8" VerticalAlignment="Bottom" Margin="32,0,32,46" IsHitTestVisible="False" />
-                <TextBlock x:Name="PadHint" Text="Firma aquí con el ratón o el lápiz" Foreground="#8A8A8A"
+                <TextBlock x:Name="PadHint" Text="{l:T PadHint}" Foreground="#8A8A8A"
                            HorizontalAlignment="Center" VerticalAlignment="Center" IsHitTestVisible="False" />
                 <c:InkPad x:Name="Pad" />
               </Panel>
             </Border>
             <StackPanel Grid.Row="1" Orientation="Horizontal" Spacing="8" Margin="0,10,0,0">
-              <Button x:Name="UndoButton" Content="Deshacer trazo" />
-              <Button x:Name="ClearButton" Content="Borrar todo" />
+              <Button x:Name="UndoButton" Content="{l:T UndoStroke}" />
+              <Button x:Name="ClearButton" Content="{l:T ClearAll}" />
             </StackPanel>
           </Grid>
         </TabItem>
 
-        <TabItem Header="Imagen" FontSize="15">
+        <TabItem Header="{l:T Image}" FontSize="15">
           <Grid RowDefinitions="*,Auto" Margin="0,12,0,0">
             <Border Background="White" CornerRadius="6" Padding="16">
               <Panel>
                 <TextBlock x:Name="ImageHint" Foreground="#6A6A6A" TextAlignment="Center" TextWrapping="Wrap"
                            HorizontalAlignment="Center" VerticalAlignment="Center"
-                           Text="Elige una foto de tu firma sobre papel blanco.&#x0a;El fondo se quita automáticamente." />
+                           Text="{l:T ImageHint}" />
                 <c:ArtworkView x:Name="ImagePreview" />
               </Panel>
             </Border>
             <DockPanel Grid.Row="1" Margin="0,10,0,0">
-              <Button x:Name="ChooseImageButton" Content="Elegir imagen…" />
+              <Button x:Name="ChooseImageButton" Content="{l:T ChooseImage}" />
               <Slider x:Name="Sensitivity" DockPanel.Dock="Right" Width="200" Minimum="0" Maximum="1" Value="0.5"
                       VerticalAlignment="Center" HorizontalAlignment="Right" />
-              <TextBlock Text="Intensidad" VerticalAlignment="Center" HorizontalAlignment="Right" Margin="0,0,10,0" />
+              <TextBlock Text="{l:T Intensity}" VerticalAlignment="Center" HorizontalAlignment="Right" Margin="0,0,10,0" />
             </DockPanel>
           </Grid>
         </TabItem>
 
-        <TabItem Header="Texto" FontSize="15">
+        <TabItem Header="{l:T Text}" FontSize="15">
           <Grid RowDefinitions="Auto,*" Margin="0,12,0,0">
-            <TextBox x:Name="NameBox" PlaceholderText="Escribe tu nombre" MaxLength="60" />
+            <TextBox x:Name="NameBox" PlaceholderText="{l:T TypeName}" MaxLength="60" />
             <ListBox x:Name="StyleList" Grid.Row="1" Margin="0,10,0,0" Background="White" CornerRadius="6">
               <ListBox.ItemsPanel>
                 <ItemsPanelTemplate>
@@ -60,12 +61,12 @@
 
       <DockPanel>
         <StackPanel Orientation="Horizontal" Spacing="8">
-          <TextBlock Text="Color" VerticalAlignment="Center" />
+          <TextBlock Text="{l:T Color}" VerticalAlignment="Center" />
           <c:ColorButton x:Name="InkButton" />
         </StackPanel>
         <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Right">
-          <Button x:Name="CancelButton" Content="Cancelar" Padding="18,8" />
-          <Button x:Name="SaveButton" Classes="primary" Content="Guardar" IsEnabled="False" />
+          <Button x:Name="CancelButton" Content="{l:T Cancel}" Padding="18,8" />
+          <Button x:Name="SaveButton" Classes="primary" Content="{l:T Save}" IsEnabled="False" />
         </StackPanel>
       </DockPanel>
     </StackPanel>

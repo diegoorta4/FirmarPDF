@@ -50,7 +50,7 @@ public sealed class PlacedItemView : Canvas
             VerticalContentAlignment = Avalonia.Layout.VerticalAlignment.Center,
             Cursor = new Cursor(StandardCursorType.Hand),
         };
-        ToolTip.SetTip(DeleteButton, "Eliminar (Supr)");
+        Localizer.Bind(DeleteButton, ToolTip.TipProperty, "DeleteKey");
         Children.AddRange([_art, _frame, ResizeHandle, DeleteButton]);
         IsSelected = false;
     }

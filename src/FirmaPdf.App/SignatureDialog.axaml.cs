@@ -24,12 +24,12 @@ public sealed partial class SignatureDialog : UserControl
     private byte[]? _image;
     private int _extraction;
 
-    public SignatureDialog() : this("Crear firma") { }
+    public SignatureDialog() : this("CreateSignature") { }
 
     public SignatureDialog(string heading)
     {
         InitializeComponent();
-        Heading.Text = heading;
+        Localizer.Bind(Heading, TextBlock.TextProperty, heading);
         _styles = [.. FontNames.Select(_ => new ArtworkView { Height = 62, Width = 220 })];
         StyleList.ItemsSource = _styles;
         StyleList.SelectedIndex = 0;
@@ -84,10 +84,10 @@ public sealed partial class SignatureDialog : UserControl
     {
         var files = await TopLevel.GetTopLevel(this)!.StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions
         {
-            Title = "Elegir una foto de la firma",
+            Title = Localizer.T("ChoosePhoto"),
             FileTypeFilter =
             [
-                new FilePickerFileType("Imágenes")
+                new FilePickerFileType(Localizer.T("Images"))
                 {
                     Patterns = ["*.png", "*.jpg", "*.jpeg", "*.webp", "*.bmp"],
                     MimeTypes = ["image/*"],
@@ -104,7 +104,7 @@ public sealed partial class SignatureDialog : UserControl
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException)
         {
-            ImageHint.Text = $"No se pudo leer la imagen: {e.Message}";
+            Localizer.Bind(ImageHint, TextBlock.TextProperty, "ImageReadFailed", e.Message);
             return;
         }
         await ExtractImageAsync();
@@ -120,7 +120,7 @@ public sealed partial class SignatureDialog : UserControl
         if (id != _extraction) return;
         ImagePreview.Artwork = art;
         ImageHint.IsVisible = art is null;
-        if (art is null) ImageHint.Text = "No se ha encontrado ninguna firma en la imagen.\nPrueba a subir la intensidad o usa otra foto.";
+        if (art is null) Localizer.Bind(ImageHint, TextBlock.TextProperty, "NoSignatureFound");
         Refresh();
     }
 }

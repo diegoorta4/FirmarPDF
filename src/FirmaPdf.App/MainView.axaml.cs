@@ -19,13 +19,14 @@ public sealed partial class MainView : UserControl
     private const double SignatureWidth = 150;
     private const double InitialsWidth = 55;
 
-    private static readonly FilePickerFileType PdfFiles = new("Documentos PDF")
+    private static FilePickerFileType PdfFiles => new(Localizer.T("PdfDocuments"))
     {
         Patterns = ["*.pdf"],
         MimeTypes = ["application/pdf"],
     };
 
     private readonly SignatureStore _store;
+    private readonly SettingsStore _settings;
     private SavedSignatures _saved;
     private byte[]? _pdf;
     private string? _path;
@@ -33,13 +34,16 @@ public sealed partial class MainView : UserControl
     private SignatureDialog? _signatureDialog;
     private TopLevel? _topLevel;
 
-    public MainView() : this(SignatureStore.Default) { }
+    public MainView() : this(SignatureStore.DefaultFolder) { }
 
-    public MainView(SignatureStore store)
+    /// <param name="folder">Where the signatures and the settings are kept.</param>
+    public MainView(string folder)
     {
+        _settings = new SettingsStore(folder);
+        Localizer.Instance.Use(_settings.Load().Language);
         InitializeComponent();
-        _store = store;
-        _saved = store.Load();
+        _store = new SignatureStore(folder);
+        _saved = _store.Load();
         Document.Scroller = Scroller;
 
         OpenButton.Click += async (_, _) => await ChoosePdfAsync();
@@ -57,9 +61,9 @@ public sealed partial class MainView : UserControl
         {
             Activate(null);
             _placeAgain = null;
-            ShowStatus("Arrastra un elemento para moverlo. Con Supr lo eliminas.");
+            ShowStatus("MoveHint");
         };
-        Document.RenderFailed += ShowStatus;
+        Document.RenderFailed += (page, error) => ShowStatus("PageFailed", page, error);
         Scroller.AddHandler(PointerWheelChangedEvent, OnWheel, RoutingStrategies.Tunnel);
         AddHandler(DragDrop.DragOverEvent, (_, e) => e.DragEffects = DroppedPdf(e) is null ? DragDropEffects.None : DragDropEffects.Copy);
         AddHandler(DragDrop.DropEvent, async (_, e) =>
@@ -67,6 +71,7 @@ public sealed partial class MainView : UserControl
             if (DroppedPdf(e) is { } file) await OpenFileAsync(file);
         });
 
+        ShowLanguages();
         SetUpTextPanel();
         BuildTools();
         BuildSignatures();
@@ -81,7 +86,7 @@ public sealed partial class MainView : UserControl
     /// <summary>Asks before losing placed items that were not saved.</summary>
     public async Task<bool> ConfirmDiscardAsync() =>
         !HasUnsavedChanges || await AskAsync(
-            "Hay cambios sin guardar", "Si continúas, perderás lo que has colocado en el documento.", "Descartar cambios");
+            "UnsavedTitle", "UnsavedText", "Discard");
 
     protected override void OnAttachedToVisualTree(VisualTreeAttachmentEventArgs e)
     {
@@ -142,13 +147,45 @@ public sealed partial class MainView : UserControl
         ZoomText.Text = $"{Document.Zoom * 100:0} %";
     }
 
+    private void ShowLanguages()
+    {
+        var localizer = Localizer.Instance;
+        LanguageButton.Content = "🌐 " + localizer.Languages.First(l => l.Code == localizer.Current).Name;
+        var menu = new MenuFlyout();
+        foreach (var language in localizer.Languages)
+        {
+            var item = new MenuItem
+            {
+                Header = language.Name,
+                Icon = language.Code == localizer.Current ? new TextBlock { Text = "✓" } : null,
+            };
+            item.Click += (_, _) => ChooseLanguage(language.Code);
+            menu.Items.Add(item);
+        }
+        LanguageButton.Flyout = menu;
+    }
+
+    private void ChooseLanguage(string code)
+    {
+        Localizer.Instance.Use(code);
+        ShowLanguages();
+        try
+        {
+            _settings.Save(_settings.Load() with { Language = code });
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            ShowStatus("SaveFailed", e.Message);
+        }
+    }
+
     // Opening and saving ------------------------------------------------------------------------
 
     private async Task ChoosePdfAsync()
     {
         if (_topLevel is null) return;
         var files = await _topLevel.StorageProvider.OpenFilePickerAsync(
-            new FilePickerOpenOptions { Title = "Abrir PDF", FileTypeFilter = [PdfFiles] });
+            new FilePickerOpenOptions { Title = Localizer.T("OpenPdf"), FileTypeFilter = [PdfFiles] });
         if (files.Count > 0) await OpenFileAsync(files[0]);
     }
 
@@ -167,7 +204,7 @@ public sealed partial class MainView : UserControl
         {
             var pdf = await read();
             var sizes = await Task.Run(() => PdfPageRenderer.GetPageSizes(pdf));
-            if (sizes.Count == 0) throw new InvalidDataException("el documento no tiene páginas");
+            if (sizes.Count == 0) throw new InvalidDataException(Localizer.T("NoPages"));
             (_pdf, _path, _name) = (pdf, path, name);
             HasUnsavedChanges = false;
             SaveButton.IsEnabled = false;
@@ -177,16 +214,16 @@ public sealed partial class MainView : UserControl
             Document.Load(pdf, sizes);
             Scroller.UpdateLayout();
             FitWidth();
-            ShowStatus(sizes.Count == 1 ? "1 página" : $"{sizes.Count} páginas");
+            ShowStatus(sizes.Count == 1 ? "OnePage" : "Pages", sizes.Count);
             _ = DetectFontAsync(pdf);
         }
         catch (Exception e)
         {
-            ShowStatus($"No se pudo abrir «{name}». Puede estar dañado o protegido con contraseña. ({e.Message})");
+            ShowStatus("OpenFailed", name, e.Message);
             return;
         }
         if (PdfStamper.HasDigitalSignature(_pdf))
-            ShowStatus("Aviso: este PDF ya tiene una firma con certificado. Al guardar una copia, esa firma dejará de ser válida en la copia.");
+            ShowStatus("AlreadySigned");
     }
 
     private async Task SaveAsync()
@@ -194,8 +231,8 @@ public sealed partial class MainView : UserControl
         if (_pdf is not { } pdf || _topLevel is null) return;
         var file = await _topLevel.StorageProvider.SaveFilePickerAsync(new FilePickerSaveOptions
         {
-            Title = "Guardar copia firmada",
-            SuggestedFileName = Path.GetFileNameWithoutExtension(_name) + "-firmado.pdf",
+            Title = Localizer.T("SaveCopy"),
+            SuggestedFileName = Path.GetFileNameWithoutExtension(_name) + Localizer.T("SignedSuffix") + ".pdf",
             SuggestedStartLocation = _path is null
                 ? null
                 : await _topLevel.StorageProvider.TryGetFolderFromPathAsync(Path.GetDirectoryName(_path)!),
@@ -208,7 +245,7 @@ public sealed partial class MainView : UserControl
         var target = file.TryGetLocalPath();
         if (target is not null && string.Equals(target, _path, StringComparison.OrdinalIgnoreCase))
         {
-            ShowStatus("Elige otro nombre: el documento original no se sobrescribe.");
+            ShowStatus("PickOtherName");
             return;
         }
 
@@ -226,15 +263,15 @@ public sealed partial class MainView : UserControl
                 await stream.WriteAsync(signed);
             }
             HasUnsavedChanges = false;
-            ShowStatus($"Copia guardada: {target ?? file.Name}");
+            ShowStatus("CopySaved", target ?? file.Name);
         }
         catch (PdfReaderException e)
         {
-            ShowStatus($"Este PDF está dañado o protegido contra cambios, así que no se puede firmar. ({e.Message})");
+            ShowStatus("Protected", e.Message);
         }
         catch (Exception e)
         {
-            ShowStatus($"No se pudo guardar la copia: {e.Message}");
+            ShowStatus("SaveFailed", e.Message);
         }
     }
 
@@ -243,12 +280,12 @@ public sealed partial class MainView : UserControl
     private void BuildTools()
     {
         var text = new Button { Content = "A", FontWeight = FontWeight.Bold, Padding = default };
-        AddTool(text, "Texto", ToggleTextPanel);
-        AddMark(MarkKind.Cross, "Cruz", 11);
-        AddMark(MarkKind.Check, "Marca de verificación", 13);
-        AddMark(MarkKind.Dot, "Punto", 7);
-        AddMark(MarkKind.Box, "Recuadro", 60);
-        AddMark(MarkKind.Line, "Línea", 110);
+        AddTool(text, "Text", ToggleTextPanel);
+        AddMark(MarkKind.Cross, "Cross", 11);
+        AddMark(MarkKind.Check, "Check", 13);
+        AddMark(MarkKind.Dot, "Dot", 7);
+        AddMark(MarkKind.Box, "Box", 60);
+        AddMark(MarkKind.Line, "Line", 110);
 
         void AddMark(MarkKind kind, string tip, double width)
         {
@@ -279,7 +316,7 @@ public sealed partial class MainView : UserControl
         void AddTool(Button button, string tip, Action action)
         {
             button.Classes.Add("tool");
-            ToolTip.SetTip(button, tip);
+            Localizer.Bind(button, ToolTip.TipProperty, tip);
             button.Click += (_, _) => action();
             Tools.Children.Add(button);
         }
@@ -288,8 +325,8 @@ public sealed partial class MainView : UserControl
     private void BuildSignatures()
     {
         Signatures.Children.Clear();
-        AddSlot(_saved.Signature, "Añadir firma", "Crear firma", SignatureWidth, 64, art => _saved with { Signature = art });
-        AddSlot(_saved.Initials, "Añadir iniciales", "Crear iniciales", InitialsWidth, 48, art => _saved with { Initials = art });
+        AddSlot(_saved.Signature, "AddSignature", "CreateSignature", SignatureWidth, 64, art => _saved with { Signature = art });
+        AddSlot(_saved.Initials, "AddInitials", "CreateInitials", InitialsWidth, 48, art => _saved with { Initials = art });
 
         void AddSlot(Artwork? art, string emptyText, string heading, double width, double height, Func<Artwork?, SavedSignatures> update)
         {
@@ -297,11 +334,11 @@ public sealed partial class MainView : UserControl
             {
                 var add = new Button
                 {
-                    Content = emptyText + "   +",
                     Height = 44,
                     HorizontalAlignment = HorizontalAlignment.Stretch,
                     HorizontalContentAlignment = HorizontalAlignment.Center,
                 };
+                Localizer.Bind(add, ContentProperty, emptyText);
                 add.Click += async (_, _) => await CreateAsync();
                 Signatures.Children.Add(add);
                 return;
@@ -322,7 +359,7 @@ public sealed partial class MainView : UserControl
             // Fluent darkens buttons under the pointer; the signature needs its white paper.
             use.Resources["ButtonBackgroundPointerOver"] = new SolidColorBrush(Color.Parse("#E4EDFB"));
             use.Resources["ButtonBackgroundPressed"] = new SolidColorBrush(Color.Parse("#C9DCF7"));
-            ToolTip.SetTip(use, "Colocar en el documento");
+            Localizer.Bind(use, ToolTip.TipProperty, "PlaceInDocument");
             use.Click += (_, _) => Place(null, art, width, repeat: false);
             var color = new ColorButton { Ink = art.GetInk(), Height = height };
             color.InkPicked += ink => preview.Artwork = art = art.WithInk(ink);
@@ -332,10 +369,10 @@ public sealed partial class MainView : UserControl
                 if (!ReferenceEquals(saved, art)) SaveSignatures(update(art));
             };
             var edit = new Button { Content = "✎", Height = height };
-            ToolTip.SetTip(edit, "Crear otra");
+            Localizer.Bind(edit, ToolTip.TipProperty, "CreateAnother");
             edit.Click += async (_, _) => await CreateAsync();
             var remove = new Button { Content = "✕", Height = height };
-            ToolTip.SetTip(remove, "Eliminar");
+            Localizer.Bind(remove, ToolTip.TipProperty, "Delete");
             remove.Click += (_, _) => SaveSignatures(update(null));
             Grid.SetColumn(color, 1);
             Grid.SetColumn(edit, 2);
@@ -365,7 +402,7 @@ public sealed partial class MainView : UserControl
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException)
         {
-            ShowStatus($"La firma se puede usar ahora, pero no se pudo guardar para la próxima vez: {e.Message}");
+            ShowStatus("SignatureNotSaved", e.Message);
         }
     }
 
@@ -373,14 +410,14 @@ public sealed partial class MainView : UserControl
     {
         if (_pdf is null)
         {
-            ShowStatus("Primero abre un PDF.");
+            ShowStatus("OpenFirst");
             return;
         }
         Document.BeginPlacement(art, width, repeat, text);
         Activate(tool);
         ShowStatus(repeat
-            ? "Haz clic en el documento tantas veces como quieras. Pulsa Esc para terminar."
-            : "Haz clic en el documento para colocarlo. Pulsa Esc para cancelar.");
+            ? "ClickMany"
+            : "ClickOnce");
     }
 
     private void Activate(Button? tool)
@@ -393,8 +430,8 @@ public sealed partial class MainView : UserControl
     private async Task<bool> AskAsync(string title, string message, string accept)
     {
         var answer = new TaskCompletionSource<bool>();
-        var yes = new Button { Content = accept, Classes = { "primary" } };
-        var no = new Button { Content = "Cancelar", Padding = new Thickness(18, 8) };
+        var yes = new Button { Content = Localizer.T(accept), Classes = { "primary" } };
+        var no = new Button { Content = Localizer.T("Cancel"), Padding = new Thickness(18, 8) };
         yes.Click += (_, _) => answer.TrySetResult(true);
         no.Click += (_, _) => answer.TrySetResult(false);
         return await ShowOverlayAsync(new Border
@@ -408,8 +445,8 @@ public sealed partial class MainView : UserControl
                 Spacing = 14,
                 Children =
                 {
-                    new TextBlock { Text = title, FontSize = 18, FontWeight = FontWeight.SemiBold },
-                    new TextBlock { Text = message, TextWrapping = TextWrapping.Wrap },
+                    new TextBlock { Text = Localizer.T(title), FontSize = 18, FontWeight = FontWeight.SemiBold },
+                    new TextBlock { Text = Localizer.T(message), TextWrapping = TextWrapping.Wrap },
                     new StackPanel
                     {
                         Orientation = Orientation.Horizontal,
@@ -439,5 +476,6 @@ public sealed partial class MainView : UserControl
         }
     }
 
-    private void ShowStatus(string message) => Status.Text = message;
+    private void ShowStatus(string key, params object[] args) =>
+        Localizer.Bind(Status, TextBlock.TextProperty, key, args);
 }

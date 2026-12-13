@@ -70,7 +70,7 @@ public sealed partial class MainView
     private async Task DetectFontAsync(byte[] pdf)
     {
         _documentFont = null;
-        DocumentFontInfo.Text = "Buscando la letra del documento…";
+        Localizer.Bind(DocumentFontInfo, TextBlock.TextProperty, "SearchingFont");
         DocumentFontButton.IsVisible = false;
         var (found, match) = await Task.Run(() =>
         {
@@ -82,15 +82,14 @@ public sealed partial class MainView
         if (found is null || match is null)
         {
             _documentFont = (new FontMatch(DefaultFont, false, false, false), DefaultFontSize);
-            DocumentFontInfo.Text = "No se ha encontrado texto en el documento (puede ser un escaneo), así que se usa Arial 12.";
+            Localizer.Bind(DocumentFontInfo, TextBlock.TextProperty, "NoTextFound");
         }
         else
         {
             _documentFont = (match, found.Size);
             var original = found.Name[(found.Name.IndexOf('+') + 1)..];
-            DocumentFontInfo.Text = match.IsExact
-                ? $"Letra del documento: {match.Family}, {found.Size:0.#} puntos."
-                : $"El documento usa «{original}», que no está instalada. La más parecida es {match.Family}, {found.Size:0.#} puntos.";
+            if (match.IsExact) Localizer.Bind(DocumentFontInfo, TextBlock.TextProperty, "DocumentFont", match.Family, found.Size);
+            else Localizer.Bind(DocumentFontInfo, TextBlock.TextProperty, "SimilarFont", original, match.Family, found.Size);
             DocumentFontButton.IsVisible = true;
         }
         if (!_editingText) UseDocumentFont();
@@ -181,8 +180,8 @@ public sealed partial class MainView
         }
         _loadingPanel = false;
         _editingText = text is not null;
-        TextHeading.Text = _editingText ? "Texto seleccionado" : "Texto nuevo";
-        PlaceTextButton.Content = _editingText ? "Añadir otro texto" : "Colocar texto";
+        Localizer.Bind(TextHeading, TextBlock.TextProperty, _editingText ? "SelectedText" : "NewText");
+        Localizer.Bind(PlaceTextButton, ContentProperty, _editingText ? "AddAnotherText" : "PlaceText");
         UpdateInkPanel();
     }
 
@@ -192,7 +191,7 @@ public sealed partial class MainView
         var editing = item is not null && item.Text is null;
         if (editing) TextPanel.IsVisible = false;
         InkPanel.IsVisible = !TextPanel.IsVisible;
-        InkLabel.Text = editing ? "Color del elemento" : "Color de las marcas";
+        Localizer.Bind(InkLabel, TextBlock.TextProperty, editing ? "ItemColor" : "MarksColor");
         MarkInk.Ink = editing ? item!.Artwork.GetInk() : _markInk;
     }
 }

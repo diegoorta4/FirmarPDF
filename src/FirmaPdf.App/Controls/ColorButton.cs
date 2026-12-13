@@ -14,23 +14,23 @@ public sealed class ColorButton : Button
     // Office theme colours, and how much each row below mixes in white (+) or black (-).
     private static readonly (string Name, string Hex, double[] Tints)[] ThemeColors =
     [
-        ("Blanco", "#FFFFFF", [-0.05, -0.15, -0.25, -0.35, -0.5]),
-        ("Negro", "#000000", [0.5, 0.35, 0.25, 0.15, 0.05]),
-        ("Gris claro", "#E7E6E6", [-0.1, -0.25, -0.5, -0.75, -0.9]),
-        ("Gris azulado", "#44546A", [0.8, 0.6, 0.4, -0.25, -0.5]),
-        ("Azul", "#4472C4", [0.8, 0.6, 0.4, -0.25, -0.5]),
-        ("Naranja", "#ED7D31", [0.8, 0.6, 0.4, -0.25, -0.5]),
-        ("Gris", "#A5A5A5", [0.8, 0.6, 0.4, -0.25, -0.5]),
-        ("Oro", "#FFC000", [0.8, 0.6, 0.4, -0.25, -0.5]),
-        ("Azul claro", "#5B9BD5", [0.8, 0.6, 0.4, -0.25, -0.5]),
-        ("Verde", "#70AD47", [0.8, 0.6, 0.4, -0.25, -0.5]),
+        ("White", "#FFFFFF", [-0.05, -0.15, -0.25, -0.35, -0.5]),
+        ("Black", "#000000", [0.5, 0.35, 0.25, 0.15, 0.05]),
+        ("LightGray", "#E7E6E6", [-0.1, -0.25, -0.5, -0.75, -0.9]),
+        ("SlateGray", "#44546A", [0.8, 0.6, 0.4, -0.25, -0.5]),
+        ("Blue", "#4472C4", [0.8, 0.6, 0.4, -0.25, -0.5]),
+        ("Orange", "#ED7D31", [0.8, 0.6, 0.4, -0.25, -0.5]),
+        ("Gray", "#A5A5A5", [0.8, 0.6, 0.4, -0.25, -0.5]),
+        ("Gold", "#FFC000", [0.8, 0.6, 0.4, -0.25, -0.5]),
+        ("LightBlue", "#5B9BD5", [0.8, 0.6, 0.4, -0.25, -0.5]),
+        ("Green", "#70AD47", [0.8, 0.6, 0.4, -0.25, -0.5]),
     ];
 
     private static readonly (string Name, string Hex)[] Standard =
     [
-        ("Rojo oscuro", "#C00000"), ("Rojo", "#FF0000"), ("Naranja", "#FFC000"), ("Amarillo", "#FFFF00"),
-        ("Verde claro", "#92D050"), ("Verde", "#00B050"), ("Azul claro", "#00B0F0"), ("Azul", "#0070C0"),
-        ("Azul oscuro", "#002060"), ("Púrpura", "#7030A0"),
+        ("DarkRed", "#C00000"), ("Red", "#FF0000"), ("Orange", "#FFC000"), ("Yellow", "#FFFF00"),
+        ("LightGreen", "#92D050"), ("Green", "#00B050"), ("LightBlue", "#00B0F0"), ("Blue", "#0070C0"),
+        ("DarkBlue", "#002060"), ("Purple", "#7030A0"),
     ];
 
     private readonly Border _sample = new()
@@ -63,7 +63,7 @@ public sealed class ColorButton : Button
             Spacing = 6,
             Children = { _sample, new TextBlock { Text = "▾", FontSize = 11, VerticalAlignment = VerticalAlignment.Center } },
         };
-        ToolTip.SetTip(this, "Color");
+        Localizer.Bind(this, ToolTip.TipProperty, "Color");
         Flyout = new Flyout { Content = BuildPalette(), Placement = PlacementMode.BottomEdgeAlignedLeft };
         _custom.ColorChanged += (_, e) =>
         {
@@ -116,8 +116,9 @@ public sealed class ColorButton : Button
         {
             foreach (var (name, hex, tints) in ThemeColors)
             {
-                var label = $"{name}, {Math.Abs(tints[row]) * 100:0} % más {(tints[row] > 0 ? "claro" : "oscuro")}";
-                theme.Children.Add(Swatch(label, Tint(InkColor.FromHex(hex), tints[row])));
+                var percent = (int)Math.Round(Math.Abs(tints[row]) * 100);
+                theme.Children.Add(Swatch(
+                    tints[row] > 0 ? "LighterTint" : "DarkerTint", Tint(InkColor.FromHex(hex), tints[row]), new Term(name), percent));
             }
         }
 
@@ -127,22 +128,28 @@ public sealed class ColorButton : Button
         var ink = new StackPanel
         {
             Orientation = Orientation.Horizontal,
-            Children = { Swatch("Azul tinta", InkColor.Blue), Swatch("Negro tinta", InkColor.Black) },
+            Children = { Swatch("InkBlue", InkColor.Blue), Swatch("InkBlack", InkColor.Black) },
         };
 
-        var more = new Button { Content = "Más colores…", HorizontalAlignment = HorizontalAlignment.Stretch };
+        var more = new Button { HorizontalAlignment = HorizontalAlignment.Stretch };
+        Localizer.Bind(more, ContentProperty, "MoreColors");
         more.Click += (_, _) => _custom.IsVisible = !_custom.IsVisible;
 
         return new StackPanel
         {
             Spacing = 6,
-            Children = { Title("Tinta"), ink, Title("Colores del tema"), theme, Title("Colores estándar"), standard, more, _custom },
+            Children = { Title("InkTitle"), ink, Title("ThemeColors"), theme, Title("StandardColors"), standard, more, _custom },
         };
     }
 
-    private static TextBlock Title(string text) => new() { Text = text, FontSize = 12, FontWeight = FontWeight.SemiBold };
+    private static TextBlock Title(string key)
+    {
+        var title = new TextBlock { FontSize = 12, FontWeight = FontWeight.SemiBold };
+        Localizer.Bind(title, TextBlock.TextProperty, key);
+        return title;
+    }
 
-    private Border Swatch(string name, InkColor ink)
+    private Border Swatch(string key, InkColor ink, params object[] args)
     {
         var swatch = new Border
         {
@@ -155,7 +162,7 @@ public sealed class ColorButton : Button
             Cursor = new Cursor(StandardCursorType.Hand),
             Tag = ink,
         };
-        ToolTip.SetTip(swatch, name);
+        Localizer.Bind(swatch, ToolTip.TipProperty, key, args);
         swatch.PointerPressed += (_, e) =>
         {
             e.Handled = true;

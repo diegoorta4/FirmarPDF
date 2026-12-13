@@ -30,7 +30,7 @@ public sealed class InterfaceTests : IDisposable
 {
     private readonly string _folder = Path.Combine(Path.GetTempPath(), "FirmaPdfTests", Guid.NewGuid().ToString("N"));
 
-    public InterfaceTests() => Directory.CreateDirectory(_folder);
+    public InterfaceTests() => new SettingsStore(_folder).Save(new("es"));
 
     [AvaloniaFact]
     public async Task Draw_place_drag_to_next_page_and_export()
@@ -206,9 +206,62 @@ public sealed class InterfaceTests : IDisposable
     }
 
     [AvaloniaFact]
+    public async Task Language_changes_at_once_without_losing_the_document()
+    {
+        new SignatureStore(_folder).Save(new(Marks.Create(MarkKind.Check, InkColor.Blue)));
+        var (window, view) = await OpenAsync(FontTests.TextPdf(scale: 1));
+        Click(window, Center(view.Tools.Children[0], window));
+        view.FillText.Text = "Hola";
+        await PumpAsync(50);
+        Click(window, Center(view.PlaceTextButton, window));
+        Click(window, view.Scroller.TranslatePoint(new Point(330, 420), window)!.Value);
+        Capture(window, "11-idioma-es");
+
+        Click(window, Center(view.LanguageButton, window));
+        await PumpAsync(400);
+        Capture(window, "12-menu-idiomas");
+        var menu = (MenuFlyout)view.LanguageButton.Flyout!;
+        Click(window, Center(menu.Items.OfType<MenuItem>().Single(i => i.Header is "Deutsch"), window));
+        await PumpAsync(400);
+
+        Assert.Equal("PDF öffnen", view.OpenButton.Content);
+        Assert.Equal("Ausgewählter Text", view.TextHeading.Text);
+        Assert.Equal("Schrift des Dokuments: Times New Roman, 11 Punkt.", view.DocumentFontInfo.Text);
+        Assert.StartsWith("Ziehe ein Element", view.Status.Text);
+        Assert.Contains("Deutsch", (string)view.LanguageButton.Content!);
+        Assert.Equal("Hola", Assert.Single(view.Document.Children.OfType<PlacedItemView>()).Text!.Text);
+        Assert.Equal("de", new SettingsStore(_folder).Load().Language);
+        Capture(window, "13-idioma-de");
+
+        Click(window, Center(view.Signatures.Children[1], window));
+        await PumpAsync(200);
+        Capture(window, "14-dialogo-de");
+    }
+
+    [AvaloniaFact]
+    public void Every_language_has_every_text_with_the_same_placeholders()
+    {
+        var localizer = Localizer.Instance;
+        var reference = localizer.Texts("es");
+        foreach (var language in localizer.Languages)
+        {
+            var texts = localizer.Texts(language.Code);
+            Assert.Equal(reference.Keys.Order(), texts.Keys.Order());
+            foreach (var (key, text) in texts)
+            {
+                Assert.False(string.IsNullOrWhiteSpace(text), $"{language.Code}: {key}");
+                Assert.True(Placeholders(reference[key]).SequenceEqual(Placeholders(text)), $"{language.Code}: {key}");
+            }
+        }
+
+        static IEnumerable<string> Placeholders(string text) =>
+            System.Text.RegularExpressions.Regex.Matches(text, @"\{[^}]*\}").Select(m => m.Value).Order();
+    }
+
+    [AvaloniaFact]
     public async Task Damaged_file_shows_a_message()
     {
-        var view = new MainView(new SignatureStore(_folder));
+        var view = new MainView(_folder);
         var window = new Window { Width = 1200, Height = 820, Content = view };
         window.Show();
         var path = Path.Combine(_folder, "roto.pdf");
@@ -228,7 +281,7 @@ public sealed class InterfaceTests : IDisposable
     {
         var path = Path.Combine(_folder, "contrato.pdf");
         File.WriteAllBytes(path, pdf ?? SamplePdf());
-        var view = new MainView(new SignatureStore(_folder));
+        var view = new MainView(_folder);
         var window = new Window { Width = 1200, Height = 820, Content = view };
         window.Show();
         await view.OpenPathAsync(path);

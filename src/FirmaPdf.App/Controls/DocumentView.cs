@@ -79,7 +79,8 @@ public sealed class DocumentView : Canvas
     public event Action? SelectionChanged;
 
     public event Action? PlacementEnded;
-    public event Action<string>? RenderFailed;
+    /// <summary>Raised with the page number and the reason.</summary>
+    public event Action<int, string>? RenderFailed;
 
     // PDF points are 1/72 inch and Avalonia's units 1/96.
     private double Scale => Zoom * 96 / 72;
@@ -403,7 +404,7 @@ public sealed class DocumentView : Canvas
         }
         catch (Exception e)
         {
-            if (pdf == _pdf) RenderFailed?.Invoke($"No se pudo mostrar la página {index + 1}: {e.Message}");
+            if (pdf == _pdf) RenderFailed?.Invoke(index + 1, e.Message);
         }
     }
 

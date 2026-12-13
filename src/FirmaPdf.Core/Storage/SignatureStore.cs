@@ -11,8 +11,9 @@ public sealed class SignatureStore(string folder)
 {
     private string FilePath => Path.Combine(folder, "signatures.json");
 
-    public static SignatureStore Default => new(Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "FirmaPDF"));
+    /// <summary>Folder of this user for everything the app keeps.</summary>
+    public static string DefaultFolder => Path.Combine(
+        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "FirmaPDF");
 
     /// <summary>Loads the saved signatures, or none when the file is missing or damaged.</summary>
     public SavedSignatures Load()

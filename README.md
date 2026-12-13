@@ -10,6 +10,7 @@ Aplicación de escritorio para firmar documentos PDF. Todo se hace en tu ordenad
 - Escribe textos con la letra y el tamaño del documento, en negro. Se puede cambiar el tipo de letra, el tamaño, la negrita, la cursiva y el color, también después de colocarlos.
 - Usa la misma paleta de colores, parecida a la de Word, para textos, marcas, firma e iniciales.
 - Guarda una copia firmada sin tocar el original.
+- Está en español, inglés, catalán, francés, alemán, italiano y portugués. El idioma se cambia con el botón que hay junto a «Abrir PDF».
 
 La firma es **visual**: es un dibujo sobre la página, no una firma con certificado digital.
 
@@ -32,6 +33,12 @@ dotnet publish src/FirmaPdf.App -c Release -r win-x64 --self-contained -p:Publis
 | `src/FirmaPdf.Core` | Trazos, fotos, texto, colocación y escritura del PDF. Sin interfaz. |
 | `src/FirmaPdf.App` | Interfaz con Avalonia. |
 | `tests/FirmaPdf.Tests` | Tests del núcleo. |
+
+## Añadir un idioma
+
+1. Copia `src/FirmaPdf.App/Assets/Languages/es.json` con el código del idioma, por ejemplo `gl.json`, y traduce los textos. Deja igual lo que va entre llaves, como `{0}`.
+2. Añade el código a la lista `Codes` de `src/FirmaPdf.App/Localizer.cs`.
+3. Ejecuta `dotnet test`: avisa si falta algún texto.
 
 ## Próxima fase
 
