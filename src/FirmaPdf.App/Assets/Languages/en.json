@@ -36,6 +36,8 @@
   "Improve": "Improve strokes",
   "ImproveHint": "Smooths out shakes and imperfections. Press again to get your original drawing back.",
   "ImageHint": "Choose a photo of your signature on white paper.\nThe background is removed automatically.",
+  "CropHint": "Drag over the photo to select only your signature.",
+  "Result": "Result",
   "ChooseImage": "Choose image…",
   "Intensity": "Intensity",
   "TypeName": "Type your name",

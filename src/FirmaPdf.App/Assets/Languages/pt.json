@@ -36,6 +36,8 @@
   "Improve": "Melhorar o traço",
   "ImproveHint": "Suaviza o tremor e as imperfeições. Prima novamente para recuperar o traço original.",
   "ImageHint": "Escolha uma foto da sua assinatura em papel branco.\nO fundo é removido automaticamente.",
+  "CropHint": "Arraste sobre a foto para selecionar apenas a sua assinatura.",
+  "Result": "Resultado",
   "ChooseImage": "Escolher imagem…",
   "Intensity": "Intensidade",
   "TypeName": "Escreva o seu nome",

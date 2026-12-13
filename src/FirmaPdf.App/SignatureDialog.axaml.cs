@@ -1,3 +1,4 @@
+using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Platform;
 using Avalonia.Platform.Storage;
@@ -10,6 +11,10 @@ namespace FirmaPdf.App;
 /// <summary>Creates a signature by drawing it, from a photo or by typing it.</summary>
 public sealed partial class SignatureDialog : UserControl
 {
+    private const double TabsHeight = 300;
+    // Everything in the dialog except the tabs, and some air around it.
+    private const double HeightAround = 190;
+
     private static readonly string[] FontNames = ["GreatVibes", "Sacramento", "Allura", "MrDafoe"];
 
     private static readonly Lazy<SKTypeface[]> Typefaces = new(() =>
@@ -23,6 +28,7 @@ public sealed partial class SignatureDialog : UserControl
     private readonly ArtworkView[] _styles;
     private byte[]? _image;
     private int _extraction;
+    private TopLevel? _topLevel;
 
     public SignatureDialog() : this("CreateSignature") { }
 
@@ -40,10 +46,15 @@ public sealed partial class SignatureDialog : UserControl
         ImproveButton.IsCheckedChanged += (_, _) => UpdateSmoothing();
         Smoothing.ValueChanged += (_, _) => UpdateSmoothing();
         ChooseImageButton.Click += async (_, _) => await ChooseImageAsync();
+        Cropper.CropChanged += async () => await ExtractImageAsync();
         Sensitivity.ValueChanged += async (_, _) => await ExtractImageAsync();
         NameBox.TextChanged += (_, _) => UpdateStyles();
         StyleList.SelectionChanged += (_, _) => Refresh();
-        Tabs.SelectionChanged += (_, _) => Refresh();
+        Tabs.SelectionChanged += (_, _) =>
+        {
+            UpdateHeight();
+            Refresh();
+        };
         InkButton.InkPicked += async ink =>
         {
             Pad.Ink = ink;
@@ -60,6 +71,27 @@ public sealed partial class SignatureDialog : UserControl
     private InkColor Ink => InkButton.Ink;
 
     public void Cancel() => _result.TrySetResult(null);
+
+    protected override void OnAttachedToVisualTree(VisualTreeAttachmentEventArgs e)
+    {
+        base.OnAttachedToVisualTree(e);
+        _topLevel = TopLevel.GetTopLevel(this);
+        if (_topLevel is not null) _topLevel.SizeChanged += OnWindowResized;
+    }
+
+    protected override void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs e)
+    {
+        if (_topLevel is not null) _topLevel.SizeChanged -= OnWindowResized;
+        base.OnDetachedFromVisualTree(e);
+    }
+
+    private void OnWindowResized(object? sender, SizeChangedEventArgs e) => UpdateHeight();
+
+    // A photo gets all the room there is, because the signature may be a small part of it.
+    private void UpdateHeight() =>
+        Tabs.Height = Tabs.SelectedIndex == 1 && _image is not null && _topLevel is not null
+            ? Math.Clamp(_topLevel.ClientSize.Height - HeightAround, TabsHeight, 600)
+            : TabsHeight;
 
     private Artwork? Current() => Tabs.SelectedIndex switch
     {
@@ -108,27 +140,53 @@ public sealed partial class SignatureDialog : UserControl
             await using var stream = await files[0].OpenReadAsync();
             using var buffer = new MemoryStream();
             await stream.CopyToAsync(buffer);
-            _image = buffer.ToArray();
+            await LoadImageAsync(buffer.ToArray());
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException)
         {
             Localizer.Bind(ImageHint, TextBlock.TextProperty, "ImageReadFailed", e.Message);
+            ShowImage(null);
+        }
+    }
+
+    /// <summary>Starts working with a photo, all of it selected.</summary>
+    internal async Task LoadImageAsync(byte[] image)
+    {
+        var preview = await Task.Run(() => PhotoSignature.Preview(image));
+        if (preview is null)
+        {
+            Localizer.Bind(ImageHint, TextBlock.TextProperty, "NoSignatureFound");
+            ShowImage(null);
             return;
         }
+        Cropper.Show(preview);
+        ShowImage(image);
         await ExtractImageAsync();
+    }
+
+    private void ShowImage(byte[]? image)
+    {
+        _image = image;
+        _extraction++;
+        ImagePreview.Artwork = null;
+        ImageEditor.IsVisible = image is not null;
+        ImageEmpty.IsVisible = image is null;
+        UpdateHeight();
+        Refresh();
     }
 
     private async Task ExtractImageAsync()
     {
         if (_image is not { } image) return;
+        // Until it finishes, the result on screen is not what would be saved.
+        if (Tabs.SelectedIndex == 1) SaveButton.IsEnabled = false;
         // Moving the slider starts several extractions; only the last one counts.
         var id = ++_extraction;
-        var (ink, sensitivity) = (Ink, Sensitivity.Value);
-        var art = await Task.Run(() => PhotoSignature.Extract(image, ink, sensitivity));
+        var (ink, sensitivity, crop) = (Ink, Sensitivity.Value, Cropper.Crop);
+        var art = await Task.Run(() => PhotoSignature.Extract(image, ink, sensitivity, crop));
         if (id != _extraction) return;
         ImagePreview.Artwork = art;
-        ImageHint.IsVisible = art is null;
-        if (art is null) Localizer.Bind(ImageHint, TextBlock.TextProperty, "NoSignatureFound");
+        NoInkText.IsVisible = art is null;
         Refresh();
     }
 }

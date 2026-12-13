@@ -36,6 +36,8 @@
   "Improve": "Strich verbessern",
   "ImproveHint": "Glättet Zittern und Unregelmäßigkeiten. Erneut drücken, um den ursprünglichen Strich wiederherzustellen.",
   "ImageHint": "Wähle ein Foto deiner Unterschrift auf weißem Papier.\nDer Hintergrund wird automatisch entfernt.",
+  "CropHint": "Ziehe über das Foto, um nur deine Unterschrift auszuwählen.",
+  "Result": "Ergebnis",
   "ChooseImage": "Bild auswählen…",
   "Intensity": "Intensität",
   "TypeName": "Gib deinen Namen ein",

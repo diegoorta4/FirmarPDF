@@ -36,6 +36,8 @@
   "Improve": "Migliora il tratto",
   "ImproveHint": "Attenua tremolii e imperfezioni. Premi di nuovo per recuperare il tratto originale.",
   "ImageHint": "Scegli una foto della tua firma su carta bianca.\nLo sfondo viene rimosso automaticamente.",
+  "CropHint": "Trascina sulla foto per selezionare solo la tua firma.",
+  "Result": "Risultato",
   "ChooseImage": "Scegli immagine…",
   "Intensity": "Intensità",
   "TypeName": "Scrivi il tuo nome",

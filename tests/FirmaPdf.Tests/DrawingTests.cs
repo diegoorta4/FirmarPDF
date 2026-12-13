@@ -125,6 +125,75 @@ public class DrawingTests
         Assert.Null(PhotoSignature.Extract([1, 2, 3], InkColor.Blue));
     }
 
+    [Fact]
+    public void Cropping_a_photo_leaves_out_everything_else()
+    {
+        var photo = Photo(1600, 1200, canvas =>
+        {
+            using var table = new SKPaint { Color = new SKColor(60, 45, 35) };
+            canvas.DrawRect(0, 0, 1600, 300, table);
+            using var pen = new SKPaint { Color = new SKColor(20, 20, 40), StrokeWidth = 5 };
+            canvas.DrawLine(700, 600, 900, 620, pen);
+        });
+
+        var all = PhotoSignature.Extract(photo, InkColor.Blue)!;
+        var cropped = PhotoSignature.Extract(photo, InkColor.Blue, 0.5, new(0.375, 0.4, 0.25, 0.2))!;
+
+        Assert.True(all.Width > 1000);
+        // At the size of the original photo, not of the one made smaller to fit the limit.
+        Assert.InRange(cropped.Width, 195, 215);
+        Assert.InRange(cropped.Height, 20, 40);
+        Assert.Null(PhotoSignature.Extract(photo, InkColor.Blue, 0.5, new(0, 0.6, 1, 0.4)));
+    }
+
+    [Theory]
+    [InlineData(1)]
+    [InlineData(2)]
+    [InlineData(3)]
+    [InlineData(4)]
+    [InlineData(5)]
+    [InlineData(6)]
+    [InlineData(7)]
+    [InlineData(8)]
+    public void The_crop_matches_what_is_seen_however_the_phone_was_held(byte orientation)
+    {
+        var photo = Turned(Photo(600, 400, canvas =>
+        {
+            using var pen = new SKPaint { Color = new SKColor(20, 20, 40), StrokeWidth = 8 };
+            canvas.DrawLine(420, 90, 520, 90, pen);
+        }, SKEncodedImageFormat.Jpeg), orientation);
+
+        using var seen = SKBitmap.Decode(PhotoSignature.Preview(photo));
+        Assert.Equal(orientation > 4, seen.Height > seen.Width);
+        var ink = Enumerable.Range(0, seen.Width * seen.Height)
+            .First(i => seen.GetPixel(i % seen.Width, i / seen.Width).Red < 90);
+        var quadrant = new RectD(ink % seen.Width * 2 / seen.Width * 0.5, ink / seen.Width * 2 / seen.Height * 0.5, 0.5, 0.5);
+
+        Assert.NotNull(PhotoSignature.Extract(photo, InkColor.Blue, 0.5, quadrant));
+        Assert.Null(PhotoSignature.Extract(photo, InkColor.Blue, 0.5, quadrant with { X = 0.5 - quadrant.X }));
+        Assert.Null(PhotoSignature.Extract(photo, InkColor.Blue, 0.5, quadrant with { Y = 0.5 - quadrant.Y }));
+    }
+
+    private static byte[] Photo(int width, int height, Action<SKCanvas> draw, SKEncodedImageFormat format = SKEncodedImageFormat.Png)
+    {
+        using var bitmap = new SKBitmap(width, height);
+        using var canvas = new SKCanvas(bitmap);
+        canvas.Clear(new SKColor(235, 233, 228));
+        draw(canvas);
+        canvas.Flush();
+        using var data = bitmap.Encode(format, 95);
+        return data.ToArray();
+    }
+
+    // Adds the EXIF tag that phones use to say how the picture must be turned.
+    private static byte[] Turned(byte[] jpeg, byte orientation) =>
+    [
+        .. jpeg[..2],
+        0xFF, 0xE1, 0, 34, .. "Exif"u8, 0, 0, .. "MM"u8, 0, 42, 0, 0, 0, 8,
+        0, 1, 0x01, 0x12, 0, 3, 0, 0, 0, 1, 0, orientation, 0, 0, 0, 0, 0, 0,
+        .. jpeg[2..],
+    ];
+
     private static InkStroke Stroke(IEnumerable<(double X, double Y)> points)
     {
         var stroke = new InkStroke(usesPressure: false);

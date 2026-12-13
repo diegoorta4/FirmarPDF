@@ -13,6 +13,7 @@ using FirmaPdf.Core.Pdf;
 using FirmaPdf.Core.Storage;
 using PdfSharp.Drawing;
 using PdfSharp.Pdf;
+using SkiaSharp;
 
 [assembly: AvaloniaTestApplication(typeof(FirmaPdf.Tests.TestApp))]
 
@@ -147,6 +148,103 @@ public sealed class InterfaceTests : IDisposable
             foreach (var point in all) window.MouseMove(point);
             window.MouseUp(all[^1], MouseButton.Left);
         }
+    }
+
+    [AvaloniaFact]
+    public async Task A_photo_can_be_cropped_to_the_signature()
+    {
+        var (window, view) = await OpenAsync();
+        Click(window, Center(view.Signatures.Children[0], window));
+        await PumpAsync(100);
+        var dialog = window.GetVisualDescendants().OfType<SignatureDialog>().Single();
+        dialog.Tabs.SelectedIndex = 1;
+        await PumpAsync(100);
+        await dialog.LoadImageAsync(PhotoFromAfar());
+        await PumpAsync(100);
+        Capture(window, "21-foto-entera");
+        Assert.True(dialog.ImagePreview.Artwork!.Width > 900);
+
+        // Draw a frame around the signature, which is in the middle of the paper.
+        var cropper = dialog.Cropper;
+        Drag(At(0.3, 0.4), At(0.7, 0.6));
+        await WaitForResultAsync();
+        Capture(window, "22-foto-recortada");
+        Assert.Equal(0.3, cropper.Crop.X, 2);
+        Assert.Equal(0.2, cropper.Crop.Height, 2);
+        var signature = dialog.ImagePreview.Artwork!;
+        Assert.InRange(signature.Width, 250, 460);
+        Assert.InRange(signature.Height, 60, 240);
+
+        // A click changes nothing, the inside moves the frame and a corner resizes it, always within the photo.
+        var before = cropper.Crop;
+        Click(window, At(0.1, 0.1));
+        Assert.Equal(before, cropper.Crop);
+        Drag(At(0.5, 0.5), At(0.5, 0.9));
+        Assert.Equal(before.Height, cropper.Crop.Height, 3);
+        Assert.Equal(1, cropper.Crop.Bottom, 3);
+        Drag(At(0.7, 1), At(1.3, 0.95));
+        Assert.Equal(1, cropper.Crop.Right, 3);
+        Assert.Equal(0.95, cropper.Crop.Bottom, 2);
+
+        // The paper alone has no ink, so there is nothing to save.
+        Drag(At(0.05, 0.05), At(0.2, 0.1));
+        Drag(At(0.35, 0.32), At(0.65, 0.39));
+        await WaitForResultAsync(expected: false);
+        Assert.True(dialog.NoInkText.IsVisible);
+        Assert.False(dialog.SaveButton.IsEnabled);
+
+        Drag(At(0.3, 0.42), At(0.7, 0.6));
+        await WaitForResultAsync();
+        Click(window, Center(dialog.SaveButton, window));
+        await PumpAsync(100);
+        Assert.InRange(new SignatureStore(_folder).Load().Signature!.Width, 250, 460);
+
+        Point At(double x, double y)
+        {
+            var area = cropper.PhotoArea;
+            return cropper.TranslatePoint(new Point(area.X + x * area.Width, area.Y + y * area.Height), window)!.Value;
+        }
+
+        void Drag(Point from, Point to)
+        {
+            window.MouseMove(from);
+            window.MouseDown(from, MouseButton.Left);
+            window.MouseMove(from + (to - from) / 2);
+            window.MouseMove(to);
+            window.MouseUp(to, MouseButton.Left);
+        }
+
+        async Task WaitForResultAsync(bool expected = true)
+        {
+            for (var i = 0; i < 50; i++)
+            {
+                await PumpAsync(100);
+                if (expected ? dialog.SaveButton.IsEnabled : dialog.NoInkText.IsVisible) return;
+            }
+            Assert.Fail("The photo was not processed");
+        }
+    }
+
+    // A small signature on a sheet of paper, over a patterned table.
+    private static byte[] PhotoFromAfar()
+    {
+        using var bitmap = new SKBitmap(1200, 1600);
+        using var canvas = new SKCanvas(bitmap);
+        canvas.Clear(new SKColor(150, 120, 95));
+        using var pattern = new SKPaint { Color = new SKColor(80, 55, 40), StrokeWidth = 14 };
+        for (var i = -1600; i < 1200; i += 60) canvas.DrawLine(i, 0, i + 1600, 1600, pattern);
+        using var paper = new SKPaint { Color = new SKColor(236, 234, 229) };
+        canvas.DrawRect(0, 420, 1200, 720, paper);
+        using var pen = new SKPaint { Color = new SKColor(25, 25, 45), StrokeWidth = 5, IsStroke = true, IsAntialias = true };
+        using var path = new SKPath();
+        path.MoveTo(430, 860);
+        path.CubicTo(520, 640, 620, 700, 540, 820);
+        path.CubicTo(500, 900, 640, 860, 680, 780);
+        path.CubicTo(700, 740, 660, 880, 780, 800);
+        canvas.DrawPath(path, pen);
+        canvas.Flush();
+        using var data = bitmap.Encode(SKEncodedImageFormat.Png, 100);
+        return data.ToArray();
     }
 
     [AvaloniaFact]

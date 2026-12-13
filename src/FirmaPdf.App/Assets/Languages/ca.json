@@ -36,6 +36,8 @@
   "Improve": "Millora el traç",
   "ImproveHint": "Suavitza el tremolor i les imperfeccions. Torna a prémer per recuperar el traç original.",
   "ImageHint": "Tria una foto de la teva signatura sobre paper blanc.\nEl fons s'elimina automàticament.",
+  "CropHint": "Arrossega sobre la foto per marcar només la teva signatura.",
+  "Result": "Resultat",
   "ChooseImage": "Tria una imatge…",
   "Intensity": "Intensitat",
   "TypeName": "Escriu el teu nom",
