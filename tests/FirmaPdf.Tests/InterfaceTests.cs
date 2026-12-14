@@ -713,17 +713,17 @@ public sealed class InterfaceTests : IDisposable
         await PumpAsync(400);
     }
 
-    private static Point Center(Visual visual, Visual relativeTo) =>
+    internal static Point Center(Visual visual, Visual relativeTo) =>
         visual.TranslatePoint(new Point(visual.Bounds.Width / 2, visual.Bounds.Height / 2), relativeTo)!.Value;
 
-    private static void Click(Window window, Point point)
+    internal static void Click(Window window, Point point)
     {
         window.MouseMove(point);
         window.MouseDown(point, MouseButton.Left);
         window.MouseUp(point, MouseButton.Left);
     }
 
-    private static async Task PumpAsync(int milliseconds)
+    internal static async Task PumpAsync(int milliseconds)
     {
         await Task.Delay(milliseconds);
         Dispatcher.UIThread.RunJobs();

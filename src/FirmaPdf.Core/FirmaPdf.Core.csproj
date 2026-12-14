@@ -1,5 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <ItemGroup>
+    <InternalsVisibleTo Include="FirmaPdf.Tests" />
     <!-- Stay on 6.2.x (MIT): PDFsharp 6.5 and later are AGPL-3.0. -->
     <PackageReference Include="PDFsharp" Version="6.2.4" />
     <!-- Overrides the older version PDFsharp asks for, which has known advisories. -->

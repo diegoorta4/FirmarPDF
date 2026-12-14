@@ -58,6 +58,10 @@
 
             <TextBlock Classes="section" Text="{l:T YourSignature}" />
             <StackPanel x:Name="Signatures" Spacing="8" />
+
+            <TextBlock Classes="section" Text="{l:T CertificateSection}" />
+            <Button x:Name="CertificateButton" Content="{l:T SignWithCertificate}" ToolTip.Tip="{l:T SignWithCertificateHint}"
+                    Height="44" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" />
           </StackPanel>
         </ScrollViewer>
       </Border>

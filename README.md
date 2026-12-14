@@ -32,9 +32,17 @@ Descarga `FirmarPDF.exe` desde [Releases](https://github.com/diegoorta4/FirmarPD
 - Escribe textos con la letra y el tamaño del documento, en negro. Se puede cambiar el tipo de letra, el tamaño, la negrita, la cursiva y el color, también después de colocarlos.
 - Usa la misma paleta de colores, parecida a la de Word, para textos, marcas, firma e iniciales.
 - Guarda una copia firmada sin tocar el original.
+- Firma con certificado digital: uno instalado en Windows, el del DNI electrónico o un archivo `.p12` o `.pfx`.
 - Está en español, inglés, catalán, francés, alemán, italiano y portugués. El idioma se cambia con el botón que hay junto a «Abrir PDF».
 
-La firma es **visual**: es un dibujo sobre la página, no una firma con certificado digital.
+## Firma visual y firma con certificado
+
+- **Visual:** es un dibujo sobre la página. No demuestra quién ha firmado.
+- **Con certificado:** identifica al titular del certificado y delata cualquier cambio posterior en el documento. Usa el formato europeo PAdES (nivel básico, sin sello de tiempo). No se dibuja en la página: se ve en el panel de firmas del lector de PDF.
+
+Para usar el DNI electrónico hace falta un lector, y que Windows reconozca la tarjeta. El PIN lo pide Windows: FirmarPDF no lo ve. Tampoco guarda el certificado ni la contraseña del archivo.
+
+Un PDF que ya tiene una firma con certificado no se puede firmar otra vez con FirmarPDF, porque la firma anterior dejaría de ser válida.
 
 ## Dónde se guarda tu firma
 
@@ -113,9 +121,17 @@ Get `FirmarPDF.exe` from [Releases](https://github.com/diegoorta4/FirmarPDF/rele
 - Writes text in the document's own font and size, in black. You can change the font, size, bold, italic and colour, even after placing it.
 - Uses the same colour palette, similar to Word's, for text, marks, signature and initials.
 - Saves a signed copy without touching the original.
+- Signs with a digital certificate: one installed in Windows, the one on an electronic ID card, or a `.p12` or `.pfx` file.
 - Is available in Spanish, English, Catalan, French, German, Italian and Portuguese. Change the language with the button next to "Open PDF".
 
-The signature is **visual**: it is a drawing on the page, not a signature backed by a digital certificate.
+## Visual and certificate signatures
+
+- **Visual:** a drawing on the page. It does not prove who signed.
+- **With a certificate:** it identifies the holder of the certificate and reveals any later change to the document. It uses the European PAdES format (basic level, without a timestamp). It is not drawn on the page: it appears in the signature panel of the PDF reader.
+
+An electronic ID card needs a reader, and Windows has to recognise the card. Windows asks for the PIN: FirmarPDF never sees it. It does not store the certificate or the password of the file either.
+
+A PDF that already has a certificate signature cannot be signed again with FirmarPDF, because the earlier signature would stop being valid.
 
 ## Where your signature is stored
 

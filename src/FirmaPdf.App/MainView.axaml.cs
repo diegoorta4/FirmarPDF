@@ -1,4 +1,5 @@
 using System.Security.Cryptography;
+using System.Security.Cryptography.X509Certificates;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input;
@@ -9,6 +10,7 @@ using Avalonia.Platform.Storage;
 using FirmaPdf.App.Controls;
 using FirmaPdf.Core.Drawing;
 using FirmaPdf.Core.Pdf;
+using FirmaPdf.Core.Signing;
 using FirmaPdf.Core.Storage;
 using PdfSharp.Pdf.IO;
 
@@ -51,6 +53,7 @@ public sealed partial class MainView : UserControl
         OpenButton.Click += async (_, _) => await ChoosePdfAsync();
         WelcomeOpenButton.Click += async (_, _) => await ChoosePdfAsync();
         SaveButton.Click += async (_, _) => await SaveAsync();
+        CertificateButton.Click += async (_, _) => await SignWithCertificateAsync();
         ZoomInButton.Click += (_, _) => SetZoom(Document.Zoom * 1.2);
         ZoomOutButton.Click += (_, _) => SetZoom(Document.Zoom / 1.2);
         FitButton.Click += (_, _) => FitWidth();
@@ -112,7 +115,9 @@ public sealed partial class MainView : UserControl
     {
         if (Overlay.IsVisible)
         {
-            if (e.Key == Key.Escape) _signatureDialog?.Cancel();
+            if (e.Key != Key.Escape) return;
+            _signatureDialog?.Cancel();
+            _certificateDialog?.Cancel();
             return;
         }
         if (e.Source is TextBox && e.Key != Key.Escape && e.KeyModifiers == KeyModifiers.None) return;
@@ -233,9 +238,9 @@ public sealed partial class MainView : UserControl
             ShowStatus("AlreadySigned");
     }
 
-    private async Task SaveAsync()
+    private async Task SaveAsync(X509Certificate2? certificate = null)
     {
-        if (_pdf is not { } pdf || _topLevel is null) return;
+        if (_topLevel is null) return;
         var file = await _topLevel.StorageProvider.SaveFilePickerAsync(new FilePickerSaveOptions
         {
             Title = Localizer.T("SaveCopy"),
@@ -256,10 +261,8 @@ public sealed partial class MainView : UserControl
             return;
         }
 
-        try
+        await WriteCopyAsync(target ?? file.Name, async signed =>
         {
-            var items = Document.GetPlacedItems();
-            var signed = await Task.Run(() => PdfStamper.Stamp(pdf, items));
             if (target is not null)
             {
                 await File.WriteAllBytesAsync(target, signed);
@@ -269,8 +272,36 @@ public sealed partial class MainView : UserControl
                 await using var stream = await file.OpenWriteAsync();
                 await stream.WriteAsync(signed);
             }
+        }, certificate);
+    }
+
+    /// <summary>Draws what was placed into a copy, signs it if there is a certificate and writes it.</summary>
+    internal async Task WriteCopyAsync(string name, Func<byte[], Task> write, X509Certificate2? certificate = null)
+    {
+        if (_pdf is not { } pdf) return;
+        // The PIN dialog may stay open for a while: nothing can be changed or signed twice meanwhile.
+        IsEnabled = certificate is null;
+        try
+        {
+            var items = Document.GetPlacedItems();
+            var window = certificate is null ? 0 : _topLevel?.TryGetPlatformHandle()?.Handle ?? 0;
+            if (certificate is not null) ShowStatus("Signing");
+            var signed = await Task.Run(() =>
+            {
+                var copy = items.Count == 0 ? pdf : PdfStamper.Stamp(pdf, items);
+                return certificate is null ? copy : PdfCertificateSigner.Sign(copy, certificate, window);
+            });
+            await write(signed);
             HasUnsavedChanges = false;
-            ShowStatus("CopySaved", target ?? file.Name);
+            ShowStatus(certificate is null ? "CopySaved" : "SignedCopySaved", name);
+        }
+        catch (OperationCanceledException)
+        {
+            ShowStatus("SigningCancelled");
+        }
+        catch (CryptographicException e)
+        {
+            ShowStatus("SigningFailed", e.Message);
         }
         catch (PdfReaderException e)
         {
@@ -279,6 +310,10 @@ public sealed partial class MainView : UserControl
         catch (Exception e)
         {
             ShowStatus("SaveFailed", e.Message);
+        }
+        finally
+        {
+            IsEnabled = true;
         }
     }
 
