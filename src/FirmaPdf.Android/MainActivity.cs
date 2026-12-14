@@ -3,6 +3,7 @@ using Android.Content;
 using Android.Content.PM;
 using Android.OS;
 using Android.Views;
+using AndroidX.Core.Content;
 using Avalonia.Android;
 using FirmaPdf.App;
 
@@ -20,9 +21,11 @@ namespace FirmaPdf.Android;
         | ConfigChanges.KeyboardHidden | ConfigChanges.Navigation | ConfigChanges.Locale | ConfigChanges.LayoutDirection
         | ConfigChanges.FontScale)]
 // Offers the app to open the PDFs of other apps, such as the file manager and the mail.
-[IntentFilter([Intent.ActionView], Categories = [Intent.CategoryDefault], DataMimeType = "application/pdf", DataSchemes = ["content", "file"])]
+[IntentFilter([Intent.ActionView], Categories = [Intent.CategoryDefault], DataMimeType = Pdf, DataSchemes = ["content", "file"])]
 public sealed class MainActivity : AvaloniaMainActivity
 {
+    private const string Pdf = "application/pdf";
+
     protected override void OnCreate(Bundle? savedInstanceState)
     {
         base.OnCreate(savedInstanceState);
@@ -34,4 +37,24 @@ public sealed class MainActivity : AvaloniaMainActivity
         e?.KeyCode == Keycode.Back
             ? e.Dispatch(this, Window?.DecorView.KeyDispatcherState, this)
             : base.DispatchKeyEvent(e);
+
+    public override void StartActivityForResult(Intent? intent, int requestCode, Bundle? options) =>
+        base.StartActivityForResult(AsPdf(intent), requestCode, options);
+
+    /// <summary>
+    /// Avalonia asks for a new file without saying its kind. Then Android calls the second one "name.pdf (1)", which no
+    /// app opens, instead of "name (1).pdf".
+    /// </summary>
+    private static Intent? AsPdf(Intent? intent)
+    {
+        // It comes inside the request to choose an app.
+        if (intent?.Action == Intent.ActionChooser
+            && IntentCompat.GetParcelableExtra(intent, Intent.ExtraIntent, Java.Lang.Class.FromType(typeof(Intent)))
+                is Intent { Action: Intent.ActionCreateDocument } request)
+        {
+            request.SetType(Pdf);
+            intent.PutExtra(Intent.ExtraIntent, request);
+        }
+        return intent;
+    }
 }
