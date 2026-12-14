@@ -237,7 +237,7 @@ public sealed class InterfaceTests : IDisposable
     }
 
     // A small signature on a sheet of paper, over a patterned table.
-    private static byte[] PhotoFromAfar()
+    internal static byte[] PhotoFromAfar()
     {
         using var bitmap = new SKBitmap(1200, 1600);
         using var canvas = new SKCanvas(bitmap);
@@ -730,7 +730,7 @@ public sealed class InterfaceTests : IDisposable
         AvaloniaHeadlessPlatform.ForceRenderTimerTick();
     }
 
-    private static void Capture(Window window, string name)
+    internal static void Capture(Window window, string name)
     {
         if (Screenshots is { } folder) window.CaptureRenderedFrame()?.Save(Path.Combine(folder, name + ".png"), new PngBitmapEncoderOptions());
     }
@@ -747,7 +747,7 @@ public sealed class InterfaceTests : IDisposable
         return count;
     }
 
-    private static byte[] SamplePdf()
+    internal static byte[] SamplePdf()
     {
         using var document = new PdfDocument();
         for (var p = 0; p < 2; p++)

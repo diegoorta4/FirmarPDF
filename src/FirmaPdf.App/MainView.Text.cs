@@ -2,6 +2,7 @@ using Avalonia.Controls;
 using Avalonia.Controls.Templates;
 using Avalonia.Input;
 using Avalonia.Media;
+using Avalonia.Threading;
 using FirmaPdf.Core.Drawing;
 using FirmaPdf.Core.Pdf;
 
@@ -141,7 +142,14 @@ public sealed partial class MainView
     private void ToggleTextPanel()
     {
         Document.CancelPlacement();
-        if (_editingText || !TextPanel.IsVisible) StartNewText();
+        if (IsCompact && _textOpen)
+        {
+            CloseSheet();
+            return;
+        }
+        // At the bottom, the text just placed or tapped can be changed by opening its panel.
+        if (IsCompact && _editingText) OpenTextSheet();
+        else if (_editingText || !TextPanel.IsVisible || IsCompact) StartNewText();
         else TextPanel.IsVisible = false;
         UpdateInkPanel();
     }
@@ -151,7 +159,10 @@ public sealed partial class MainView
         Document.ClearSelection();
         TextPanel.IsVisible = true;
         UpdateInkPanel();
+        if (IsCompact) OpenTextSheet();
         FillText.Focus();
+        // With a finger, the button takes the focus after its click.
+        if (Device.IsTouch) Dispatcher.UIThread.Post(() => FillText.Focus());
     }
 
     private void PlaceText()

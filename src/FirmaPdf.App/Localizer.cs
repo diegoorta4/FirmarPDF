@@ -55,8 +55,11 @@ public sealed class Localizer : INotifyPropertyChanged
     /// <summary>The text in the current language, for things that are only shown once.</summary>
     public static string T(string key, params object[] args)
     {
+        var texts = Instance._texts[Instance.Current];
+        // Some texts speak of the mouse and the keyboard, and have another version for fingers.
+        if (Device.IsTouch && texts.ContainsKey(key + "Touch")) key += "Touch";
         // A binding hides exceptions, so a missing text shows its key instead of leaving a gap.
-        if (!Instance._texts[Instance.Current].TryGetValue(key, out var text))
+        if (!texts.TryGetValue(key, out var text))
         {
             Missing.Add(key);
             return key;
@@ -66,8 +69,8 @@ public sealed class Localizer : INotifyPropertyChanged
             : string.Format(CultureInfo.CurrentCulture, text, [.. args.Select(a => a is Term term ? T(term.Key) : a)]);
     }
 
-    /// <summary>Shows a text on a control and keeps it in the current language.</summary>
-    public static void Bind(AvaloniaObject target, AvaloniaProperty property, string key, params object[] args) =>
+    /// <summary>Shows a text on a control and keeps it in the current language, until the result is disposed.</summary>
+    public static IDisposable Bind(AvaloniaObject target, AvaloniaProperty property, string key, params object[] args) =>
         target.Bind(property, CreateBinding(key, args));
 
     internal static BindingBase CreateBinding(string key, params object[] args) => new Binding(nameof(Current))
@@ -79,7 +82,7 @@ public sealed class Localizer : INotifyPropertyChanged
 
     private static Dictionary<string, string> Read(string code)
     {
-        using var stream = AssetLoader.Open(new Uri($"avares://FirmarPDF/Assets/Languages/{code}.json"));
+        using var stream = AssetLoader.Open(new Uri($"avares://FirmaPdf.App/Assets/Languages/{code}.json"));
         return JsonSerializer.Deserialize<Dictionary<string, string>>(stream)!;
     }
 }

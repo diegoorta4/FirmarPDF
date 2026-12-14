@@ -2,6 +2,8 @@
   <Folder Name="/src/">
     <Project Path="src/FirmaPdf.Core/FirmaPdf.Core.csproj" />
     <Project Path="src/FirmaPdf.App/FirmaPdf.App.csproj" />
+    <Project Path="src/FirmaPdf.Desktop/FirmaPdf.Desktop.csproj" />
+    <Project Path="src/FirmaPdf.Android/FirmaPdf.Android.csproj" />
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/FirmaPdf.Tests/FirmaPdf.Tests.csproj" />

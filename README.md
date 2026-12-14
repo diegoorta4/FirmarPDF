@@ -55,15 +55,23 @@ Si cambias de ordenador o reinstalas Windows, tendrás que crear la firma de nue
 Necesita el SDK de .NET 10.
 
 ```powershell
-dotnet run --project src/FirmaPdf.App
-dotnet test
-dotnet publish src/FirmaPdf.App -c Release -r win-x64 --self-contained -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:DebugType=none -o publish
+dotnet run --project src/FirmaPdf.Desktop
+dotnet test tests/FirmaPdf.Tests
+dotnet publish src/FirmaPdf.Desktop -c Release -r win-x64 --self-contained -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:DebugType=none -o publish
+```
+
+La versión para Android está en desarrollo. Necesita además el SDK de Android, el JDK 21 y `dotnet workload install android`:
+
+```powershell
+dotnet publish src/FirmaPdf.Android -c Release -o publish/android
 ```
 
 | Carpeta | Contenido |
 |---|---|
 | `src/FirmaPdf.Core` | Trazos, fotos, texto, colocación y escritura del PDF. Sin interfaz. |
-| `src/FirmaPdf.App` | Interfaz con Avalonia. |
+| `src/FirmaPdf.App` | Interfaz con Avalonia, la misma para todos los sistemas. |
+| `src/FirmaPdf.Desktop` | Programa para Windows. |
+| `src/FirmaPdf.Android` | Aplicación para Android. |
 | `tests/FirmaPdf.Tests` | Tests del núcleo y de la interfaz. |
 | `design` | Icono de la aplicación. |
 
@@ -71,11 +79,11 @@ dotnet publish src/FirmaPdf.App -c Release -r win-x64 --self-contained -p:Publis
 
 1. Copia `src/FirmaPdf.App/Assets/Languages/es.json` con el código del idioma, por ejemplo `gl.json`, y traduce los textos. Deja igual lo que va entre llaves, como `{0}`.
 2. Añade el código a la lista `Codes` de `src/FirmaPdf.App/Localizer.cs`.
-3. Ejecuta `dotnet test`: avisa si falta algún texto.
+3. Ejecuta `dotnet test tests/FirmaPdf.Tests`: avisa si falta algún texto.
 
 ## Próxima fase
 
-Versión para Android.
+Terminar la versión para Android: firma con certificado y con DNI electrónico.
 
 ## Licencia
 
@@ -144,15 +152,23 @@ If you change computers or reinstall Windows, you will have to create your signa
 You need the .NET 10 SDK.
 
 ```powershell
-dotnet run --project src/FirmaPdf.App
-dotnet test
-dotnet publish src/FirmaPdf.App -c Release -r win-x64 --self-contained -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:DebugType=none -o publish
+dotnet run --project src/FirmaPdf.Desktop
+dotnet test tests/FirmaPdf.Tests
+dotnet publish src/FirmaPdf.Desktop -c Release -r win-x64 --self-contained -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:DebugType=none -o publish
+```
+
+The Android version is under development. It also needs the Android SDK, JDK 21 and `dotnet workload install android`:
+
+```powershell
+dotnet publish src/FirmaPdf.Android -c Release -o publish/android
 ```
 
 | Folder | Contents |
 |---|---|
 | `src/FirmaPdf.Core` | Strokes, photos, text, placement and PDF writing. No interface. |
-| `src/FirmaPdf.App` | Interface, built with Avalonia. |
+| `src/FirmaPdf.App` | Interface, built with Avalonia and shared by every system. |
+| `src/FirmaPdf.Desktop` | Windows program. |
+| `src/FirmaPdf.Android` | Android app. |
 | `tests/FirmaPdf.Tests` | Tests for the core and the interface. |
 | `design` | The app icon. |
 
@@ -160,11 +176,11 @@ dotnet publish src/FirmaPdf.App -c Release -r win-x64 --self-contained -p:Publis
 
 1. Copy `src/FirmaPdf.App/Assets/Languages/es.json`, name it with the language code, for example `gl.json`, and translate the texts. Leave anything in braces, such as `{0}`, unchanged.
 2. Add the code to the `Codes` list in `src/FirmaPdf.App/Localizer.cs`.
-3. Run `dotnet test`: it tells you if any text is missing.
+3. Run `dotnet test tests/FirmaPdf.Tests`: it tells you if any text is missing.
 
 ## Next phase
 
-An Android version.
+Finishing the Android version: signing with a certificate and with the Spanish electronic ID card.
 
 ## License
 

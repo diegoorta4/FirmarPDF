@@ -8,11 +8,15 @@ namespace FirmaPdf.Core.Storage;
 public sealed record SavedSignatures(Artwork? Signature = null, Artwork? Initials = null);
 
 /// <summary>
-/// Keeps the signatures in a file on this computer, encrypted by Windows for the current user:
-/// another user, or another computer, can't open a copy of it. Nothing is sent anywhere.
+/// Keeps the signatures in a file on this device, encrypted by the system for the current user:
+/// another user, or another device, can't open a copy of it. Nothing is sent anywhere.
 /// </summary>
-public sealed class SignatureStore(string folder)
+/// <param name="folder">Where the file is.</param>
+/// <param name="protector">What encrypts it. Windows, if it is not given.</param>
+public sealed class SignatureStore(string folder, ISecretProtector? protector = null)
 {
+    private readonly ISecretProtector _protector = protector ?? new WindowsProtector();
+
     private string FilePath => Path.Combine(folder, "signatures.dat");
 
     // Version 1.0 kept them here without encryption.
@@ -22,13 +26,13 @@ public sealed class SignatureStore(string folder)
     /// Loads the saved signatures, or none when the file is missing, damaged or from another user.
     /// Signatures saved without encryption are encrypted on the way.
     /// </summary>
-    public SavedSignatures Load() => TakePlainFile() ?? Read(FilePath, Decrypt) ?? new();
+    public SavedSignatures Load() => TakePlainFile() ?? Read(FilePath, _protector.Unprotect) ?? new();
 
     /// <summary>Saves through a temporary file, so a crash never leaves half a signature.</summary>
-    /// <exception cref="CryptographicException">Windows could not encrypt the file. Nothing is saved.</exception>
+    /// <exception cref="CryptographicException">The system could not encrypt the file. Nothing is saved.</exception>
     public void Save(SavedSignatures signatures)
     {
-        var encrypted = Encrypt(JsonSerializer.SerializeToUtf8Bytes(signatures));
+        var encrypted = _protector.Protect(JsonSerializer.SerializeToUtf8Bytes(signatures));
         Directory.CreateDirectory(folder);
         var temporary = FilePath + ".tmp";
         File.WriteAllBytes(temporary, encrypted);
@@ -65,12 +69,4 @@ public sealed class SignatureStore(string folder)
             return null;
         }
     }
-
-    private static byte[] Encrypt(byte[] data) => OperatingSystem.IsWindows()
-        ? ProtectedData.Protect(data, null, DataProtectionScope.CurrentUser)
-        : throw new PlatformNotSupportedException();
-
-    private static byte[] Decrypt(byte[] data) => OperatingSystem.IsWindows()
-        ? ProtectedData.Unprotect(data, null, DataProtectionScope.CurrentUser)
-        : throw new PlatformNotSupportedException();
 }

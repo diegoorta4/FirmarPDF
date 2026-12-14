@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <AssemblyName>FirmarPDF</AssemblyName>
+    <AssemblyTitle>FirmarPDF</AssemblyTitle>
+    <ApplicationIcon>..\FirmaPdf.App\Assets\icon.ico</ApplicationIcon>
+    <!-- Less than half the size. It only exists for a single file that includes .NET. -->
+    <EnableCompressionInSingleFile Condition="'$(PublishSingleFile)' == 'true' and '$(SelfContained)' == 'true'">true</EnableCompressionInSingleFile>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Avalonia.Desktop" Version="$(AvaloniaVersion)" />
+    <ProjectReference Include="..\FirmaPdf.App\FirmaPdf.App.csproj" />
+  </ItemGroup>
+</Project>

@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Text.RegularExpressions;
 using SkiaSharp;
 
@@ -73,10 +74,11 @@ public static partial class FontMatcher
         var families = new List<string>();
         foreach (var family in manager.FontFamilies.Distinct())
         {
-            // Names with @ are for vertical writing; symbol fonts have no letters.
+            // Names with @ are for vertical writing; symbol fonts have no letters. Android calls them all in lower case.
             if (family.StartsWith('@')) continue;
             using var typeface = SKTypeface.FromFamilyName(family);
-            if (typeface is not null && typeface.ContainsGlyphs("Aa1")) families.Add(family);
+            if (typeface is not null && typeface.ContainsGlyphs("Aa1"))
+                families.Add(OperatingSystem.IsAndroid() ? CultureInfo.InvariantCulture.TextInfo.ToTitleCase(family) : family);
         }
         families.Sort(StringComparer.CurrentCultureIgnoreCase);
         return families;

@@ -12,15 +12,20 @@ namespace FirmaPdf.App;
 public sealed partial class SignatureDialog : UserControl
 {
     private const double TabsHeight = 300;
-    // Everything in the dialog except the tabs, and some air around it.
-    private const double HeightAround = 190;
+    private const double NarrowTabsHeight = 380;
+    private const double PhotoTabsHeight = 600;
+    private const double MinTabsHeight = 150;
+    /// <summary>Below this width the buttons take two rows and the result goes under the photo.</summary>
+    private const double NarrowWidth = 560;
+    /// <summary>Below this height, as in a phone on its side, only what is needed to sign is left.</summary>
+    private const double LowHeight = 480;
 
     private static readonly string[] FontNames = ["GreatVibes", "Sacramento", "Allura", "MrDafoe"];
 
     private static readonly Lazy<SKTypeface[]> Typefaces = new(() =>
         [.. FontNames.Select(name =>
         {
-            using var stream = AssetLoader.Open(new Uri($"avares://FirmarPDF/Assets/Fonts/{name}-Regular.ttf"));
+            using var stream = AssetLoader.Open(new Uri($"avares://FirmaPdf.App/Assets/Fonts/{name}-Regular.ttf"));
             return SKTypeface.FromStream(stream);
         })]);
 
@@ -29,7 +34,6 @@ public sealed partial class SignatureDialog : UserControl
     private PhotoSignature? _photo;
     private bool _extracting;
     private bool _extractAgain;
-    private TopLevel? _topLevel;
 
     public SignatureDialog() : this("CreateSignature") { }
 
@@ -53,7 +57,7 @@ public sealed partial class SignatureDialog : UserControl
         StyleList.SelectionChanged += (_, _) => Refresh();
         Tabs.SelectionChanged += (_, _) =>
         {
-            UpdateHeight();
+            InvalidateMeasure();
             Refresh();
         };
         InkButton.InkPicked += async ink =>
@@ -73,28 +77,41 @@ public sealed partial class SignatureDialog : UserControl
 
     public void Cancel() => _result.TrySetResult(null);
 
-    protected override void OnAttachedToVisualTree(VisualTreeAttachmentEventArgs e)
-    {
-        base.OnAttachedToVisualTree(e);
-        _topLevel = TopLevel.GetTopLevel(this);
-        if (_topLevel is not null) _topLevel.SizeChanged += OnWindowResized;
-    }
-
     protected override void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs e)
     {
-        if (_topLevel is not null) _topLevel.SizeChanged -= OnWindowResized;
         _photo?.Dispose();
         _photo = null;
         base.OnDetachedFromVisualTree(e);
     }
 
-    private void OnWindowResized(object? sender, SizeChangedEventArgs e) => UpdateHeight();
+    protected override Size MeasureOverride(Size availableSize)
+    {
+        Adapt(availableSize);
+        return base.MeasureOverride(availableSize);
+    }
 
-    // A photo gets all the room there is, because the signature may be a small part of it.
-    private void UpdateHeight() =>
-        Tabs.Height = Tabs.SelectedIndex == 1 && _photo is not null && _topLevel is not null
-            ? Math.Clamp(_topLevel.ClientSize.Height - HeightAround, TabsHeight, 600)
-            : TabsHeight;
+    // Fits the dialog in the room there is, which changes when the phone is turned or its keyboard opens.
+    private void Adapt(Size room)
+    {
+        var (narrow, low) = (room.Width < NarrowWidth, room.Height < LowHeight);
+        Heading.IsVisible = !low;
+        Frame.Padding = new Thickness(narrow || low ? 14 : 24);
+        foreach (var style in _styles) style.Width = narrow ? 125 : 220;
+        Sensitivity.Width = narrow ? 110 : 200;
+
+        ImageEditor.ColumnDefinitions[1].Width = new GridLength(narrow ? 0 : 200);
+        ImageEditor.ColumnSpacing = narrow ? 0 : 12;
+        ColorLabel.IsVisible = SensitivityLabel.IsVisible = ResultTitle.IsVisible = SensitivityHint.IsVisible = !narrow;
+        Grid.SetRowSpan(CropperFrame, narrow ? 1 : 2);
+        Grid.SetRow(ResultFrame, narrow ? 2 : 1);
+        Grid.SetColumn(ResultFrame, narrow ? 0 : 1);
+        ResultFrame.Height = narrow ? 80 : double.NaN;
+
+        // A photo gets all the room there is, because the signature may be a small part of it.
+        var wanted = Tabs.SelectedIndex == 1 && _photo is not null ? PhotoTabsHeight : narrow ? NarrowTabsHeight : TabsHeight;
+        var around = Frame.Padding.Top * 2 + (low ? 50 : 92);
+        Tabs.Height = Math.Clamp(room.Height - around, MinTabsHeight, wanted);
+    }
 
     private Artwork? Current() => Tabs.SelectedIndex switch
     {
@@ -178,7 +195,7 @@ public sealed partial class SignatureDialog : UserControl
         ImagePreview.Artwork = null;
         ImageEditor.IsVisible = photo is not null;
         ImageEmpty.IsVisible = photo is null;
-        UpdateHeight();
+        InvalidateMeasure();
         Refresh();
     }
 

@@ -10,7 +10,11 @@ namespace FirmaPdf.App.Controls;
 /// <summary>An artwork on the document, with its frame, resize handle and delete button.</summary>
 public sealed class PlacedItemView : Canvas
 {
-    private const double HandleSize = 14;
+    // Fingers need more room than the mouse.
+    private readonly double _handleSize = Device.IsTouch ? 26 : 14;
+    private readonly double _deleteSize = Device.IsTouch ? 32 : 22;
+    private readonly double _reach = Device.IsTouch ? 14 : 0;
+    private readonly Border _touchArea = new() { Background = Brushes.Transparent };
 
     private readonly ArtworkView _art;
     private readonly Rectangle _frame = new()
@@ -29,8 +33,8 @@ public sealed class PlacedItemView : Canvas
         Artwork = artwork;
         ResizeHandle = new Ellipse
         {
-            Width = HandleSize,
-            Height = HandleSize,
+            Width = _handleSize,
+            Height = _handleSize,
             Fill = new SolidColorBrush(Color.Parse("#0265DC")),
             Stroke = Brushes.White,
             StrokeThickness = 2,
@@ -39,11 +43,11 @@ public sealed class PlacedItemView : Canvas
         DeleteButton = new Button
         {
             Content = "✕",
-            FontSize = 11,
-            Width = 22,
-            Height = 22,
+            FontSize = _deleteSize / 2,
+            Width = _deleteSize,
+            Height = _deleteSize,
             Padding = default,
-            CornerRadius = new CornerRadius(11),
+            CornerRadius = new CornerRadius(_deleteSize / 2),
             Background = new SolidColorBrush(Color.Parse("#D7373F")),
             Foreground = Brushes.White,
             HorizontalContentAlignment = Avalonia.Layout.HorizontalAlignment.Center,
@@ -51,7 +55,7 @@ public sealed class PlacedItemView : Canvas
             Cursor = new Cursor(StandardCursorType.Hand),
         };
         Localizer.Bind(DeleteButton, ToolTip.TipProperty, "DeleteKey");
-        Children.AddRange([_art, _frame, ResizeHandle, DeleteButton]);
+        Children.AddRange([_touchArea, _art, _frame, ResizeHandle, DeleteButton]);
         IsSelected = false;
     }
 
@@ -93,9 +97,16 @@ public sealed class PlacedItemView : Canvas
         SetTop(this, Area.Y * scale);
         Width = _art.Width = _frame.Width = w;
         Height = _art.Height = _frame.Height = h;
-        SetLeft(ResizeHandle, w - 3);
+        SetLeft(_touchArea, -_reach);
+        SetTop(_touchArea, -_reach);
+        _touchArea.Width = w + _reach * 2;
+        _touchArea.Height = h + _reach * 2;
+
+        // On a phone the page is as wide as the screen: at its edge the buttons go inside to be seen.
+        var edge = Device.IsTouch && Parent is Control document ? document.Width - Area.X * scale : double.PositiveInfinity;
+        SetLeft(ResizeHandle, Math.Min(w - 3, edge - _handleSize));
         SetTop(ResizeHandle, h - 3);
-        SetLeft(DeleteButton, w - 3);
-        SetTop(DeleteButton, -19);
+        SetLeft(DeleteButton, Math.Min(w - 3, edge - _deleteSize));
+        SetTop(DeleteButton, Math.Min(3, h - 3) - _deleteSize);
     }
 }

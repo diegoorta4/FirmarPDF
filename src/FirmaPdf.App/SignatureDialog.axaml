@@ -4,7 +4,7 @@
              xmlns:l="using:FirmaPdf.App"
              x:Class="FirmaPdf.App.SignatureDialog"
              Width="620">
-  <Border Background="#2B2B2B" CornerRadius="10" Padding="24" BoxShadow="0 12 40 0 #80000000">
+  <Border x:Name="Frame" Background="#2B2B2B" CornerRadius="10" Padding="24" BoxShadow="0 12 40 0 #80000000">
     <StackPanel Spacing="14">
       <TextBlock x:Name="Heading" FontSize="20" FontWeight="SemiBold" />
 
@@ -14,18 +14,18 @@
             <Border Background="White" CornerRadius="6">
               <Panel>
                 <Border Height="1" Background="#C8C8C8" VerticalAlignment="Bottom" Margin="32,0,32,46" IsHitTestVisible="False" />
-                <TextBlock x:Name="PadHint" Text="{l:T PadHint}" Foreground="#8A8A8A"
+                <TextBlock x:Name="PadHint" Text="{l:T PadHint}" Foreground="#8A8A8A" TextAlignment="Center" TextWrapping="Wrap" Margin="12"
                            HorizontalAlignment="Center" VerticalAlignment="Center" IsHitTestVisible="False" />
                 <c:InkPad x:Name="Pad" />
               </Panel>
             </Border>
-            <StackPanel Grid.Row="1" Orientation="Horizontal" Spacing="8" Margin="0,10,0,0">
+            <WrapPanel Grid.Row="1" ItemSpacing="8" LineSpacing="6" Margin="0,10,0,0">
               <Button x:Name="UndoButton" Content="{l:T UndoStroke}" />
               <Button x:Name="ClearButton" Content="{l:T ClearAll}" />
               <ToggleButton x:Name="ImproveButton" Content="{l:T Improve}" ToolTip.Tip="{l:T ImproveHint}" />
               <Slider x:Name="Smoothing" Width="110" Minimum="0" Maximum="1" Value="0.5" IsEnabled="False"
                       VerticalAlignment="Center" ToolTip.Tip="{l:T Intensity}" />
-            </StackPanel>
+            </WrapPanel>
           </Grid>
         </TabItem>
 
@@ -36,27 +36,28 @@
                          HorizontalAlignment="Center" VerticalAlignment="Center"
                          Text="{l:T ImageHint}" />
             </Border>
+            <!-- In a narrow dialog the result goes under the photo: see Adapt. -->
             <Grid x:Name="ImageEditor" RowDefinitions="Auto,*,Auto" ColumnDefinitions="*,200" ColumnSpacing="12" RowSpacing="6"
                   IsVisible="False">
               <TextBlock Text="{l:T CropHint}" FontSize="13" TextWrapping="Wrap" VerticalAlignment="Bottom" />
-              <TextBlock Grid.Column="1" Text="{l:T Result}" FontSize="13" VerticalAlignment="Bottom" />
-              <Border Grid.Row="1" Grid.RowSpan="2" Background="#1E1E1E" CornerRadius="6">
+              <TextBlock x:Name="ResultTitle" Grid.Column="1" Text="{l:T Result}" FontSize="13" VerticalAlignment="Bottom" />
+              <Border x:Name="CropperFrame" Grid.Row="1" Grid.RowSpan="2" Background="#1E1E1E" CornerRadius="6">
                 <c:PhotoCropper x:Name="Cropper" />
               </Border>
-              <Border Grid.Row="1" Grid.Column="1" Background="White" CornerRadius="6" Padding="10">
+              <Border x:Name="ResultFrame" Grid.Row="1" Grid.Column="1" Background="White" CornerRadius="6" Padding="10">
                 <Panel>
                   <TextBlock x:Name="NoInkText" Text="{l:T NoSignatureFound}" Foreground="#6A6A6A" FontSize="13" IsVisible="False"
                              TextAlignment="Center" TextWrapping="Wrap" VerticalAlignment="Center" />
                   <c:ArtworkView x:Name="ImagePreview" />
                 </Panel>
               </Border>
-              <TextBlock Grid.Row="2" Grid.Column="1" Text="{l:T IntensityHint}" FontSize="12" Foreground="#D0D0D0" TextWrapping="Wrap" />
+              <TextBlock x:Name="SensitivityHint" Grid.Row="2" Grid.Column="1" Text="{l:T IntensityHint}" FontSize="12" Foreground="#D0D0D0" TextWrapping="Wrap" />
             </Grid>
             <DockPanel Grid.Row="1" Margin="0,10,0,0">
               <Button x:Name="ChooseImageButton" Content="{l:T ChooseImage}" />
               <Slider x:Name="Sensitivity" DockPanel.Dock="Right" Width="200" Minimum="0" Maximum="1" Value="0.5"
                       VerticalAlignment="Center" HorizontalAlignment="Right" />
-              <TextBlock Text="{l:T Intensity}" VerticalAlignment="Center" HorizontalAlignment="Right" Margin="0,0,10,0" />
+              <TextBlock x:Name="SensitivityLabel" Text="{l:T Intensity}" VerticalAlignment="Center" HorizontalAlignment="Right" Margin="0,0,10,0" />
             </DockPanel>
           </Grid>
         </TabItem>
@@ -77,7 +78,7 @@
 
       <DockPanel>
         <StackPanel Orientation="Horizontal" Spacing="8">
-          <TextBlock Text="{l:T Color}" VerticalAlignment="Center" />
+          <TextBlock x:Name="ColorLabel" Text="{l:T Color}" VerticalAlignment="Center" />
           <c:ColorButton x:Name="InkButton" />
         </StackPanel>
         <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Right">

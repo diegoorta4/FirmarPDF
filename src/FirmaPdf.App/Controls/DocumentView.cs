@@ -7,6 +7,7 @@ using Avalonia.Media;
 using Avalonia.Media.Imaging;
 using Avalonia.Platform;
 using Avalonia.Threading;
+using Avalonia.VisualTree;
 using FirmaPdf.Core.Drawing;
 using FirmaPdf.Core.Pdf;
 
@@ -21,7 +22,10 @@ public sealed partial class DocumentView : Canvas
     private const double PageGap = 18;
     private const double MinItemWidth = 5;
     private const double ScrollMargin = 36;
-    private const int MaxPixelWidth = 4000;
+    private const double MinZoom = 0.1;
+    private const double MaxZoom = 4;
+    // Phones have less memory.
+    private static readonly int MaxPixelWidth = Device.IsAndroid ? 2500 : 4000;
 
     private sealed class PageSlot
     {
@@ -40,6 +44,7 @@ public sealed partial class DocumentView : Canvas
     private PlacedItemView? _selected;
     private PlacedItemView? _dragged;
     private bool _resizing;
+    private bool _zooming;
     private RectD _areaBeforeDrag;
     private Point _grab;
     private Point _pointerInScroller;
@@ -53,6 +58,7 @@ public sealed partial class DocumentView : Canvas
         _autoScroll.Tick += (_, _) => AutoScroll();
         // Tunnel: while placing something, a click must not grab the item underneath.
         AddHandler(PointerPressedEvent, OnPlacementClick, RoutingStrategies.Tunnel);
+        AddHandler(TappedEvent, OnTapped);
     }
 
     /// <summary>The scroll area around the document. It must be set before loading a file.</summary>
@@ -110,25 +116,32 @@ public sealed partial class DocumentView : Canvas
         Dispatcher.UIThread.Post(RenderVisiblePages, DispatcherPriority.Background);
     }
 
-    /// <summary>Changes the zoom and keeps the centre of the view where it was.</summary>
-    public void SetZoom(double zoom)
+    /// <summary>Changes the zoom without moving one point of the view.</summary>
+    /// <param name="zoom">The new zoom; 1 is the real size.</param>
+    /// <param name="anchor">The point of the view that stays still. Its centre, if it is not given.</param>
+    /// <param name="isFinal">False while two fingers are changing it: the pages are drawn again at the end.</param>
+    public void SetZoom(double zoom, Point? anchor = null, bool isFinal = true)
     {
-        zoom = Math.Clamp(zoom, 0.25, 4);
-        if (_layout is null || Math.Abs(zoom - Zoom) < 0.001) return;
-        var ratio = zoom / Zoom;
-        var half = new Vector(Scroller.Viewport.Width / 2, Scroller.Viewport.Height / 2);
-        var offset = (Scroller.Offset + half) * ratio - half;
-        Zoom = zoom;
-        ArrangeAll();
-        Scroller.UpdateLayout();
-        Scroller.Offset = new Vector(Math.Max(0, offset.X), Math.Max(0, offset.Y));
+        _zooming = !isFinal;
+        if (_layout is null) return;
+        zoom = Math.Clamp(zoom, MinZoom, MaxZoom);
+        if (Math.Abs(zoom - Zoom) >= 0.001)
+        {
+            var still = anchor ?? new Point(Scroller.Viewport.Width / 2, Scroller.Viewport.Height / 2);
+            var offset = (Scroller.Offset + still) * (zoom / Zoom) - still;
+            Zoom = zoom;
+            ArrangeAll();
+            Scroller.UpdateLayout();
+            Scroller.Offset = new Vector(Math.Max(0, offset.X), Math.Max(0, offset.Y));
+        }
         RenderVisiblePages();
     }
 
+    /// <summary>Makes the pages as wide as the view, without moving what is at the top.</summary>
     public void FitWidth()
     {
         if (_layout is null || Scroller.Viewport.Width <= 0) return;
-        SetZoom(Math.Min(1.5, Scroller.Viewport.Width / (_layout.Size.Width * 96 / 72)));
+        SetZoom(Math.Min(1.5, Scroller.Viewport.Width / (_layout.Size.Width * 96 / 72)), anchor: default(Point));
     }
 
     /// <summary>The items and the page each one is on.</summary>
@@ -196,6 +209,8 @@ public sealed partial class DocumentView : Canvas
     protected override void OnPointerPressed(PointerPressedEventArgs e)
     {
         base.OnPointerPressed(e);
+        // A finger may be starting to scroll: OnTapped decides when it is lifted.
+        if (IsFinger(e.Pointer)) return;
         Focus();
         Select(null);
     }
@@ -203,7 +218,7 @@ public sealed partial class DocumentView : Canvas
     protected override void OnPointerMoved(PointerEventArgs e)
     {
         base.OnPointerMoved(e);
-        if (_placement is null) return;
+        if (_placement is null || IsFinger(e.Pointer)) return;
         var ghost = _placement.Ghost;
         ghost.Area = AreaAround(e.GetPosition(this), _placement);
         ghost.Arrange(Scale);
@@ -218,11 +233,33 @@ public sealed partial class DocumentView : Canvas
 
     private void OnPlacementClick(object? sender, PointerPressedEventArgs e)
     {
-        if (_placement is null || !e.GetCurrentPoint(this).Properties.IsLeftButtonPressed) return;
+        if (IsFinger(e.Pointer) || !e.GetCurrentPoint(this).Properties.IsLeftButtonPressed) return;
+        if (_placement is null) return;
         e.Handled = true;
+        PlaceAt(e.GetPosition(this), _placement);
+    }
+
+    private void OnTapped(object? sender, TappedEventArgs e)
+    {
+        if (!IsFinger(e.Pointer)) return;
         Focus();
-        var item = AddItem(_placement.Artwork, _placement.Text, AreaAround(e.GetPosition(this), _placement));
-        if (!_placement.Repeat)
+        if (_placement is { } placement)
+        {
+            PlaceAt(e.GetPosition(this), placement);
+            return;
+        }
+        var item = (e.Source as Visual)?.FindAncestorOfType<PlacedItemView>(includeSelf: true);
+        // The tap on a delete button arrives when its item is already gone.
+        if (item is null || _items.Contains(item)) Select(item);
+    }
+
+    private static bool IsFinger(IPointer pointer) => pointer.Type == PointerType.Touch;
+
+    private void PlaceAt(Point position, Placement placement)
+    {
+        Focus();
+        var item = AddItem(placement.Artwork, placement.Text, AreaAround(position, placement));
+        if (!placement.Repeat)
         {
             CancelPlacement();
             Select(item);
@@ -239,9 +276,9 @@ public sealed partial class DocumentView : Canvas
         item.PointerReleased += (_, _) => EndDrag();
         item.PointerCaptureLost += (_, _) => EndDrag();
         item.DeleteButton.Click += (_, _) => Remove(item);
-        item.Arrange(Scale);
         _items.Add(item);
         Children.Add(item);
+        item.Arrange(Scale);
         return item;
     }
 
@@ -286,6 +323,12 @@ public sealed partial class DocumentView : Canvas
     private void OnItemPressed(object? sender, PointerPressedEventArgs e)
     {
         if (sender is not PlacedItemView item) return;
+        if (IsFinger(e.Pointer))
+        {
+            // An item that is not selected lets the finger scroll, so nothing moves by accident.
+            if (item != _selected || _placement is not null) return;
+            e.PreventGestureRecognition();
+        }
         e.Handled = true;
         Focus();
         Select(item);
@@ -378,7 +421,7 @@ public sealed partial class DocumentView : Canvas
     // Only the pages near the view are kept in memory, so long documents stay light.
     private void RenderVisiblePages()
     {
-        if (_layout is null) return;
+        if (_layout is null || _zooming) return;
         var view = Math.Max(200, Scroller.Viewport.Height);
         var top = Scroller.Offset.Y;
         for (var i = 0; i < _pages.Count; i++)

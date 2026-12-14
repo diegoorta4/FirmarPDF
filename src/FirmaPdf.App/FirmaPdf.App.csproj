@@ -1,20 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
-  <PropertyGroup>
-    <OutputType>WinExe</OutputType>
-    <AssemblyName>FirmarPDF</AssemblyName>
-    <Version>1.3.0</Version>
-    <Product>FirmarPDF</Product>
-    <AssemblyTitle>FirmarPDF</AssemblyTitle>
-    <Company>Diego Orta</Company>
-    <Copyright>Copyright © 2026 Diego Orta</Copyright>
-    <ApplicationIcon>Assets\icon.ico</ApplicationIcon>
-    <AvaloniaUseCompiledBindingsByDefault>true</AvaloniaUseCompiledBindingsByDefault>
-    <!-- Less than half the size. It only exists for a single file that includes .NET. -->
-    <EnableCompressionInSingleFile Condition="'$(PublishSingleFile)' == 'true' and '$(SelfContained)' == 'true'">true</EnableCompressionInSingleFile>
-  </PropertyGroup>
+  <!-- The interface, shared by the Windows and Android apps. -->
   <ItemGroup>
     <PackageReference Include="Avalonia" Version="$(AvaloniaVersion)" />
-    <PackageReference Include="Avalonia.Desktop" Version="$(AvaloniaVersion)" />
     <PackageReference Include="Avalonia.Themes.Fluent" Version="$(AvaloniaVersion)" />
     <PackageReference Include="Avalonia.Controls.ColorPicker" Version="$(AvaloniaVersion)" />
   </ItemGroup>

@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- It asks for no permissions: the files arrive through the system's own file picker. -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+  <application android:label="FirmarPDF" android:icon="@mipmap/icon" android:allowBackup="false" android:supportsRtl="false" />
+</manifest>

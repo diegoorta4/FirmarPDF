@@ -35,18 +35,19 @@ public sealed partial class MainView : UserControl
     private string? _path;
     private string _name = "";
     private Button _textTool = null!;
-    private SignatureDialog? _signatureDialog;
+    private Action? _cancelDialog;
     private TopLevel? _topLevel;
 
     public MainView() : this(AppFolder.Default) { }
 
     /// <param name="folder">Where the signatures and the settings are kept.</param>
-    public MainView(string folder)
+    /// <param name="protector">What encrypts the signatures. Windows, if it is not given.</param>
+    public MainView(string folder, ISecretProtector? protector = null)
     {
         _settings = new SettingsStore(folder);
         Localizer.Instance.Use(_settings.Load().Language);
         InitializeComponent();
-        _store = new SignatureStore(folder);
+        _store = new SignatureStore(folder, protector);
         _saved = _store.Load();
         Document.Scroller = Scroller;
 
@@ -81,6 +82,7 @@ public sealed partial class MainView : UserControl
         BuildTools();
         SetUpEditing();
         BuildSignatures();
+        SetUpCompact();
     }
 
     /// <summary>Whether something was placed and not saved yet.</summary>
@@ -98,12 +100,20 @@ public sealed partial class MainView : UserControl
     {
         base.OnAttachedToVisualTree(e);
         _topLevel = TopLevel.GetTopLevel(this);
-        _topLevel?.AddHandler(KeyDownEvent, OnShortcut, RoutingStrategies.Bubble);
+        if (_topLevel is null) return;
+        _topLevel.AddHandler(KeyDownEvent, OnShortcut, RoutingStrategies.Bubble);
+        _topLevel.BackRequested += OnBackRequested;
+        if (_topLevel.InputPane is { } keyboard) keyboard.StateChanged += OnKeyboardChanged;
     }
 
     protected override void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs e)
     {
-        _topLevel?.RemoveHandler(KeyDownEvent, OnShortcut);
+        if (_topLevel is not null)
+        {
+            _topLevel.RemoveHandler(KeyDownEvent, OnShortcut);
+            _topLevel.BackRequested -= OnBackRequested;
+            if (_topLevel.InputPane is { } keyboard) keyboard.StateChanged -= OnKeyboardChanged;
+        }
         base.OnDetachedFromVisualTree(e);
     }
 
@@ -115,9 +125,7 @@ public sealed partial class MainView : UserControl
     {
         if (Overlay.IsVisible)
         {
-            if (e.Key != Key.Escape) return;
-            _signatureDialog?.Cancel();
-            _certificateDialog?.Cancel();
+            if (e.Key == Key.Escape) _cancelDialog?.Invoke();
             return;
         }
         if (e.Source is TextBox && e.Key != Key.Escape && e.KeyModifiers == KeyModifiers.None) return;
@@ -162,7 +170,8 @@ public sealed partial class MainView : UserControl
     private void ShowLanguages()
     {
         var localizer = Localizer.Instance;
-        LanguageButton.Content = "🌐 " + localizer.Languages.First(l => l.Code == localizer.Current).Name;
+        var name = localizer.Languages.First(l => l.Code == localizer.Current).Name;
+        LanguageButton.Content = _shortBar ? "🌐" : "🌐 " + name;
         var menu = new MenuFlyout();
         foreach (var language in localizer.Languages)
         {
@@ -224,6 +233,7 @@ public sealed partial class MainView : UserControl
             ZoomBar.IsEnabled = true;
             FileName.Text = name;
             Document.Load(pdf, sizes);
+            CloseSheet();
             Scroller.UpdateLayout();
             FitWidth();
             ShowStatus(sizes.Count == 1 ? "OnePage" : "Pages", sizes.Count);
@@ -244,7 +254,8 @@ public sealed partial class MainView : UserControl
         var file = await _topLevel.StorageProvider.SaveFilePickerAsync(new FilePickerSaveOptions
         {
             Title = Localizer.T("SaveCopy"),
-            SuggestedFileName = Path.GetFileNameWithoutExtension(_name) + Localizer.T("SignedSuffix") + ".pdf",
+            // Android adds the extension by itself, even if the name already has it.
+            SuggestedFileName = Path.GetFileNameWithoutExtension(_name) + Localizer.T("SignedSuffix") + (Device.IsAndroid ? "" : ".pdf"),
             SuggestedStartLocation = _path is null
                 ? null
                 : await _topLevel.StorageProvider.TryGetFolderFromPathAsync(Path.GetDirectoryName(_path)!),
@@ -427,9 +438,8 @@ public sealed partial class MainView : UserControl
 
             async Task CreateAsync()
             {
-                _signatureDialog = new SignatureDialog(heading);
-                var created = await ShowOverlayAsync(_signatureDialog, _signatureDialog.Result);
-                _signatureDialog = null;
+                var dialog = new SignatureDialog(heading);
+                var created = await ShowOverlayAsync(dialog, dialog.Result, dialog.Cancel);
                 if (created is null) return;
                 SaveSignatures(update(created));
                 if (_pdf is not null) Place(null, created, width, repeat: false);
@@ -459,6 +469,7 @@ public sealed partial class MainView : UserControl
             return;
         }
         Document.BeginPlacement(art, width, repeat, text);
+        CloseSheet();
         Activate(tool);
         ShowStatus(repeat
             ? "ClickMany"
@@ -501,12 +512,16 @@ public sealed partial class MainView : UserControl
                     },
                 },
             },
-        }, answer.Task);
+        }, answer.Task, () => answer.TrySetResult(false));
     }
 
-    private async Task<T> ShowOverlayAsync<T>(Control content, Task<T> result)
+    private async Task<T> ShowOverlayAsync<T>(Control content, Task<T> result, Action cancel)
     {
-        content.HorizontalAlignment = HorizontalAlignment.Center;
+        _cancelDialog = cancel;
+        // As wide as it asks for, or less if it doesn't fit.
+        content.MaxWidth = content.Width;
+        content.Width = double.NaN;
+        content.Margin = new Thickness(12);
         content.VerticalAlignment = VerticalAlignment.Center;
         Overlay.Children.Add(content);
         Overlay.IsVisible = true;

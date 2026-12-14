@@ -14,7 +14,7 @@ public sealed class MainWindow : Window
     public MainWindow(string? fileToOpen)
     {
         Title = "FirmarPDF";
-        Icon = new WindowIcon(AssetLoader.Open(new Uri("avares://FirmarPDF/Assets/icon.ico")));
+        Icon = new WindowIcon(AssetLoader.Open(new Uri("avares://FirmaPdf.App/Assets/icon.ico")));
         Width = 1200;
         Height = 820;
         MinWidth = 760;

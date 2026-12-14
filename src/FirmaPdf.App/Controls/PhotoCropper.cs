@@ -13,9 +13,10 @@ namespace FirmaPdf.App.Controls;
 /// </summary>
 public sealed class PhotoCropper : Control
 {
-    private const double GrabDistance = 9;
+    private const double PhotoMargin = 9;
     private const double MinSize = 12;
 
+    private readonly double _grabDistance = Device.IsTouch ? 22 : 9;
     private static readonly IBrush Shade = new SolidColorBrush(Color.Parse("#99000000"));
     private static readonly IBrush Accent = new SolidColorBrush(Color.Parse("#0265DC"));
 
@@ -40,7 +41,7 @@ public sealed class PhotoCropper : Control
         get
         {
             if (_photo is null) return default;
-            var room = new Rect(Bounds.Size).Deflate(GrabDistance);
+            var room = new Rect(Bounds.Size).Deflate(PhotoMargin);
             var scale = Math.Min(room.Width / _photo.Size.Width, room.Height / _photo.Size.Height);
             return scale > 0 ? room.CenterRect(new Rect(_photo.Size * scale)) : default;
         }
@@ -164,12 +165,12 @@ public sealed class PhotoCropper : Control
     private Grip GripAt(Point point)
     {
         var frame = Frame;
-        if (!frame.Inflate(GrabDistance).Contains(point)) return Grip.None;
+        if (!frame.Inflate(_grabDistance).Contains(point)) return Grip.None;
         var grip = Grip.None;
-        if (Math.Abs(point.X - frame.Left) <= GrabDistance) grip |= Grip.Left;
-        else if (Math.Abs(point.X - frame.Right) <= GrabDistance) grip |= Grip.Right;
-        if (Math.Abs(point.Y - frame.Top) <= GrabDistance) grip |= Grip.Top;
-        else if (Math.Abs(point.Y - frame.Bottom) <= GrabDistance) grip |= Grip.Bottom;
+        if (Math.Abs(point.X - frame.Left) <= _grabDistance) grip |= Grip.Left;
+        else if (Math.Abs(point.X - frame.Right) <= _grabDistance) grip |= Grip.Right;
+        if (Math.Abs(point.Y - frame.Top) <= _grabDistance) grip |= Grip.Top;
+        else if (Math.Abs(point.Y - frame.Bottom) <= _grabDistance) grip |= Grip.Bottom;
         if (grip != Grip.None) return grip;
         // Around the whole photo there is nowhere to move it, so a new frame is drawn instead.
         return Crop is { Width: > 0.99, Height: > 0.99 } ? Grip.None : Grip.Inside;
