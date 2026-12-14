@@ -86,6 +86,8 @@
   "PickOtherName": "Choose another name: the original document is never overwritten.",
   "CopySaved": "Copy saved: {0}",
   "Protected": "This PDF is damaged or protected against changes, so it can't be signed. ({0})",
+  "SaveAndShare": "Save and share",
+  "ShareFailed": "The copy is saved, but it could not be shared: {0}",
   "SaveFailed": "Could not save the copy: {0}",
   "PageFailed": "Could not show page {0}: {1}",
   "Cross": "Cross",

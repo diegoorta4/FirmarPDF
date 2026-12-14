@@ -86,6 +86,8 @@
   "PickOtherName": "Wähle einen anderen Namen: Das Original wird nie überschrieben.",
   "CopySaved": "Kopie gespeichert: {0}",
   "Protected": "Dieses PDF ist beschädigt oder gegen Änderungen geschützt und kann nicht unterschrieben werden. ({0})",
+  "SaveAndShare": "Speichern und teilen",
+  "ShareFailed": "Die Kopie ist gespeichert, konnte aber nicht geteilt werden: {0}",
   "SaveFailed": "Die Kopie konnte nicht gespeichert werden: {0}",
   "PageFailed": "Seite {0} konnte nicht angezeigt werden: {1}",
   "Cross": "Kreuz",

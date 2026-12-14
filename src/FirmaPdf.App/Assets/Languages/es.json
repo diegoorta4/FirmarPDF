@@ -86,6 +86,8 @@
   "PickOtherName": "Elige otro nombre: el documento original no se sobrescribe.",
   "CopySaved": "Copia guardada: {0}",
   "Protected": "Este PDF está dañado o protegido contra cambios, así que no se puede firmar. ({0})",
+  "SaveAndShare": "Guardar y compartir",
+  "ShareFailed": "La copia está guardada, pero no se pudo compartir: {0}",
   "SaveFailed": "No se pudo guardar la copia: {0}",
   "PageFailed": "No se pudo mostrar la página {0}: {1}",
   "Cross": "Cruz",

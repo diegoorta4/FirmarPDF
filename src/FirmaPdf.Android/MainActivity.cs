@@ -30,6 +30,19 @@ public sealed class MainActivity : AvaloniaMainActivity
     {
         base.OnCreate(savedInstanceState);
         MainView.Leave = () => MoveTaskToBack(true);
+        MainView.Share = SharePdf;
+    }
+
+    // The app that is chosen may read this file, and nothing else.
+    private void SharePdf(Uri path)
+    {
+        var file = global::Android.Net.Uri.Parse(path.OriginalString);
+        var intent = new Intent(Intent.ActionSend);
+        intent.SetType("application/pdf");
+        intent.PutExtra(Intent.ExtraStream, file);
+        intent.ClipData = ClipData.NewRawUri((string?)null, file);
+        intent.AddFlags(ActivityFlags.GrantReadUriPermission);
+        StartActivity(Intent.CreateChooser(intent, (string?)null));
     }
 
     // Avalonia takes the key as one step back and then Android asks for another. Only Android's is kept.

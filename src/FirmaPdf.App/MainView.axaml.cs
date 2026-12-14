@@ -53,7 +53,7 @@ public sealed partial class MainView : UserControl
 
         OpenButton.Click += async (_, _) => await ChoosePdfAsync();
         WelcomeOpenButton.Click += async (_, _) => await ChoosePdfAsync();
-        SaveButton.Click += async (_, _) => await SaveAsync();
+        SetUpSaving();
         CertificateButton.Click += async (_, _) => await SignWithCertificateAsync();
         ZoomInButton.Click += (_, _) => SetZoom(Document.Zoom * 1.2);
         ZoomOutButton.Click += (_, _) => SetZoom(Document.Zoom / 1.2);
@@ -261,10 +261,10 @@ public sealed partial class MainView : UserControl
             ShowStatus("AlreadySigned");
     }
 
-    private async Task SaveAsync(X509Certificate2? certificate = null)
+    private async Task SaveAsync(X509Certificate2? certificate = null, bool share = false)
     {
         if (_topLevel is null) return;
-        var file = await _topLevel.StorageProvider.SaveFilePickerAsync(new FilePickerSaveOptions
+        var file = await PickCopy(new FilePickerSaveOptions
         {
             Title = Localizer.T("SaveCopy"),
             // Android adds the extension by itself, even if the name already has it.
@@ -285,7 +285,7 @@ public sealed partial class MainView : UserControl
             return;
         }
 
-        await WriteCopyAsync(target ?? file.Name, async signed =>
+        var isSaved = await WriteCopyAsync(target ?? file.Name, async signed =>
         {
             if (target is not null)
             {
@@ -297,12 +297,14 @@ public sealed partial class MainView : UserControl
                 await stream.WriteAsync(signed);
             }
         }, certificate);
+        if (isSaved && share) ShareCopy(file);
     }
 
     /// <summary>Draws what was placed into a copy, signs it if there is a certificate and writes it.</summary>
-    internal async Task WriteCopyAsync(string name, Func<byte[], Task> write, X509Certificate2? certificate = null)
+    /// <returns>Whether it was written.</returns>
+    internal async Task<bool> WriteCopyAsync(string name, Func<byte[], Task> write, X509Certificate2? certificate = null)
     {
-        if (_pdf is not { } pdf) return;
+        if (_pdf is not { } pdf) return false;
         // The PIN dialog may stay open for a while: nothing can be changed or signed twice meanwhile.
         IsEnabled = certificate is null;
         try
@@ -318,6 +320,7 @@ public sealed partial class MainView : UserControl
             await write(signed);
             HasUnsavedChanges = false;
             ShowStatus(certificate is null ? "CopySaved" : "SignedCopySaved", name);
+            return true;
         }
         catch (OperationCanceledException)
         {
@@ -339,6 +342,7 @@ public sealed partial class MainView : UserControl
         {
             IsEnabled = true;
         }
+        return false;
     }
 
     // Signing panel -----------------------------------------------------------------------------

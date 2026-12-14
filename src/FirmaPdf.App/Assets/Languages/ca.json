@@ -86,6 +86,8 @@
   "PickOtherName": "Tria un altre nom: el document original no se sobreescriu.",
   "CopySaved": "Còpia desada: {0}",
   "Protected": "Aquest PDF està malmès o protegit contra canvis i no es pot signar. ({0})",
+  "SaveAndShare": "Desa i comparteix",
+  "ShareFailed": "La còpia està desada, però no s'ha pogut compartir: {0}",
   "SaveFailed": "No s'ha pogut desar la còpia: {0}",
   "PageFailed": "No s'ha pogut mostrar la pàgina {0}: {1}",
   "Cross": "Creu",

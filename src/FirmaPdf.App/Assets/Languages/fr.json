@@ -86,6 +86,8 @@
   "PickOtherName": "Choisissez un autre nom : le document original n'est jamais écrasé.",
   "CopySaved": "Copie enregistrée : {0}",
   "Protected": "Ce PDF est endommagé ou protégé contre les modifications et ne peut pas être signé. ({0})",
+  "SaveAndShare": "Enregistrer et partager",
+  "ShareFailed": "La copie est enregistrée, mais impossible de la partager : {0}",
   "SaveFailed": "Impossible d'enregistrer la copie : {0}",
   "PageFailed": "Impossible d'afficher la page {0} : {1}",
   "Cross": "Croix",

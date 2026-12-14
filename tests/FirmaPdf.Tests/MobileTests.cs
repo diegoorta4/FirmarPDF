@@ -4,6 +4,7 @@ using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
 using Avalonia.Interactivity;
 using Avalonia.Media.Imaging;
+using Avalonia.Platform.Storage;
 using Avalonia.VisualTree;
 using FirmaPdf.App;
 using FirmaPdf.App.Controls;
@@ -372,6 +373,75 @@ public sealed class MobileTests : IDisposable
         }
     }
 
+    [AvaloniaTheory]
+    [InlineData(320, 520)]
+    [InlineData(411, 860)]
+    [InlineData(860, 360)]
+    public async Task The_signed_copy_can_be_saved_or_saved_and_shared(int width, int height)
+    {
+        var shared = new List<Uri>();
+        MainView.Share = shared.Add;
+        var (window, view) = await OpenAsync(width, height);
+        await PlaceAsync(window, view, Center(view.Scroller, window));
+        var copy = Path.Combine(_folder, "copia.pdf");
+        view.PickCopy = _ => Task.FromResult<IStorageFile?>(null);
+
+        await ChooseAsync(1);
+        Assert.Empty(shared);
+        Assert.True(view.HasUnsavedChanges);
+
+        File.WriteAllBytes(copy, []);
+        var file = await window.StorageProvider.TryGetFileFromPathAsync(copy);
+        Assert.NotNull(file);
+        view.PickCopy = _ => Task.FromResult<IStorageFile?>(file);
+        await ChooseAsync(0);
+        Assert.Empty(shared);
+        Assert.False(view.HasUnsavedChanges);
+        Assert.True(new FileInfo(copy).Length > 0);
+
+        MainView.Share = path =>
+        {
+            Assert.True(new FileInfo(copy).Length > 0);
+            shared.Add(path);
+        };
+        File.WriteAllBytes(copy, []);
+        await ChooseAsync(1);
+        Assert.Equal(file.Path, Assert.Single(shared));
+
+        MainView.Share = _ => throw new InvalidOperationException("sin aplicaciones");
+        await ChooseAsync(1);
+        Assert.Equal(Localizer.T("ShareFailed", "sin aplicaciones"), view.Status.Text);
+
+        async Task ChooseAsync(int option)
+        {
+            Tap(window, Center(view.SaveButton, window));
+            await PumpAsync(400);
+            Capture(window, $"m-{width}-guardar");
+            var item = (MenuItem)view.SaveMenu.Items[option]!;
+            AssertVisible(item, window);
+            Tap(window, Center(item, window));
+            for (var i = 0; i < 20; i++) await PumpAsync(50);
+            Assert.False(view.SaveMenu.IsOpen);
+        }
+    }
+
+    [AvaloniaFact]
+    public async Task Without_anything_to_share_with_the_button_saves_directly()
+    {
+        var (window, view) = await OpenAsync(411, 860);
+        await PlaceAsync(window, view, Center(view.Scroller, window));
+        var asked = 0;
+        view.PickCopy = _ =>
+        {
+            asked++;
+            return Task.FromResult<IStorageFile?>(null);
+        };
+        Tap(window, Center(view.SaveButton, window));
+        await PumpAsync(100);
+        Assert.Equal(1, asked);
+        Assert.False(view.SaveMenu.IsOpen);
+    }
+
     [AvaloniaFact]
     public async Task Turning_the_screen_keeps_the_work()
     {
@@ -396,6 +466,7 @@ public sealed class MobileTests : IDisposable
     {
         Device.IsTouch = false;
         MainView.Leave = null;
+        MainView.Share = null;
         Directory.Delete(_folder, recursive: true);
         Assert.Empty(Localizer.Missing);
     }
