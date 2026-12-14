@@ -1,6 +1,6 @@
 # FirmarPDF
 
-**Español** | [English](#firmapdf-in-english)
+**Español** | [English](#firmarpdf-in-english)
 
 <p align="center">
   <img src="design/icon.svg" alt="Icono de FirmarPDF: una pluma que traza una firma" width="140">
@@ -81,7 +81,7 @@ Avalonia, PDFsharp 6.2 y PDFtoImage (MIT), PdfPig (Apache 2.0), PDFium y SkiaSha
 
 # FirmarPDF in English
 
-[Español](#firmapdf) | **English**
+[Español](#firmarpdf) | **English**
 
 <p align="center">
   <img src="design/icon.svg" alt="FirmarPDF icon: a pen nib drawing a signature" width="140">
