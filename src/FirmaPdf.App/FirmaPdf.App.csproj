@@ -1,10 +1,10 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
     <OutputType>WinExe</OutputType>
-    <AssemblyName>FirmaPDF</AssemblyName>
-    <Version>1.1.1</Version>
-    <Product>FirmaPDF</Product>
-    <AssemblyTitle>FirmaPDF</AssemblyTitle>
+    <AssemblyName>FirmarPDF</AssemblyName>
+    <Version>1.2.0</Version>
+    <Product>FirmarPDF</Product>
+    <AssemblyTitle>FirmarPDF</AssemblyTitle>
     <Company>Diego Orta</Company>
     <Copyright>Copyright © 2026 Diego Orta</Copyright>
     <ApplicationIcon>Assets\icon.ico</ApplicationIcon>

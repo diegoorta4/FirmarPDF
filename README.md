@@ -1,15 +1,15 @@
-# FirmaPDF
+# FirmarPDF
 
 **Español** | [English](#firmapdf-in-english)
 
 <p align="center">
-  <img src="design/icon.svg" alt="Icono de FirmaPDF: una pluma que traza una firma" width="140">
+  <img src="design/icon.svg" alt="Icono de FirmarPDF: una pluma que traza una firma" width="140">
 </p>
 
 Aplicación de escritorio para firmar documentos PDF. Todo se hace en tu ordenador: ningún archivo se sube a Internet.
 
 <p align="center">
-  <img src="store/capturas/es/1-documento.png" alt="FirmaPDF con un documento relleno y firmado" width="100%">
+  <img src="store/capturas/es/1-documento.png" alt="FirmarPDF con un documento relleno y firmado" width="100%">
 </p>
 
 | Dibuja tu firma | Usa una foto | Escribe tu nombre |
@@ -18,7 +18,7 @@ Aplicación de escritorio para firmar documentos PDF. Todo se hace en tu ordenad
 
 ## Descargar
 
-Descarga `FirmaPDF.exe` desde [Releases](https://github.com/diegoorta4/FirmaPDF/releases). No hace falta instalar nada. Necesita Windows 10 u 11 de 64 bits.
+Descarga `FirmarPDF.exe` desde [Releases](https://github.com/diegoorta4/FirmarPDF/releases). No hace falta instalar nada. Necesita Windows 10 u 11 de 64 bits.
 
 ## Qué hace
 
@@ -38,7 +38,7 @@ La firma es **visual**: es un dibujo sobre la página, no una firma con certific
 
 ## Dónde se guarda tu firma
 
-En `%LOCALAPPDATA%\FirmaPDF\signatures.dat`, cifrada por Windows para tu usuario. Otro usuario, u otro ordenador, no puede abrir una copia de ese archivo. No protege frente a alguien que use tu ordenador con tu sesión abierta, ni frente a un virus.
+En `%LOCALAPPDATA%\FirmarPDF\signatures.dat`, cifrada por Windows para tu usuario. Otro usuario, u otro ordenador, no puede abrir una copia de ese archivo. No protege frente a alguien que use tu ordenador con tu sesión abierta, ni frente a un virus.
 
 Si cambias de ordenador o reinstalas Windows, tendrás que crear la firma de nuevo.
 
@@ -79,18 +79,18 @@ Avalonia, PDFsharp 6.2 y PDFtoImage (MIT), PdfPig (Apache 2.0), PDFium y SkiaSha
 
 ---
 
-# FirmaPDF in English
+# FirmarPDF in English
 
 [Español](#firmapdf) | **English**
 
 <p align="center">
-  <img src="design/icon.svg" alt="FirmaPDF icon: a pen nib drawing a signature" width="140">
+  <img src="design/icon.svg" alt="FirmarPDF icon: a pen nib drawing a signature" width="140">
 </p>
 
 Desktop app for signing PDF documents. Everything happens on your computer: no file is uploaded to the Internet.
 
 <p align="center">
-  <img src="store/capturas/en/1-documento.png" alt="FirmaPDF with a filled-in and signed document" width="100%">
+  <img src="store/capturas/en/1-documento.png" alt="FirmarPDF with a filled-in and signed document" width="100%">
 </p>
 
 | Draw your signature | Use a photo | Type your name |
@@ -99,7 +99,7 @@ Desktop app for signing PDF documents. Everything happens on your computer: no f
 
 ## Download
 
-Get `FirmaPDF.exe` from [Releases](https://github.com/diegoorta4/FirmaPDF/releases). There is nothing to install. It needs 64-bit Windows 10 or 11.
+Get `FirmarPDF.exe` from [Releases](https://github.com/diegoorta4/FirmarPDF/releases). There is nothing to install. It needs 64-bit Windows 10 or 11.
 
 ## What it does
 
@@ -119,7 +119,7 @@ The signature is **visual**: it is a drawing on the page, not a signature backed
 
 ## Where your signature is stored
 
-In `%LOCALAPPDATA%\FirmaPDF\signatures.dat`, encrypted by Windows for your user account. Another user, or another computer, cannot open a copy of that file. It does not protect you from someone using your computer while you are signed in, or from malware.
+In `%LOCALAPPDATA%\FirmarPDF\signatures.dat`, encrypted by Windows for your user account. Another user, or another computer, cannot open a copy of that file. It does not protect you from someone using your computer while you are signed in, or from malware.
 
 If you change computers or reinstall Windows, you will have to create your signature again.
 

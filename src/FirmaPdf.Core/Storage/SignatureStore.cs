@@ -18,10 +18,6 @@ public sealed class SignatureStore(string folder)
     // Version 1.0 kept them here without encryption.
     private string PlainPath => Path.Combine(folder, "signatures.json");
 
-    /// <summary>Folder of this user for everything the app keeps.</summary>
-    public static string DefaultFolder => Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "FirmaPDF");
-
     /// <summary>
     /// Loads the saved signatures, or none when the file is missing, damaged or from another user.
     /// Signatures saved without encryption are encrypted on the way.

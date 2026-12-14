@@ -1,4 +1,4 @@
-FirmaPDF includes the following third-party components, each one under its own license.
+FirmarPDF includes the following third-party components, each one under its own license.
 
 
 ================================================================================

@@ -20,7 +20,7 @@ public sealed partial class SignatureDialog : UserControl
     private static readonly Lazy<SKTypeface[]> Typefaces = new(() =>
         [.. FontNames.Select(name =>
         {
-            using var stream = AssetLoader.Open(new Uri($"avares://FirmaPDF/Assets/Fonts/{name}-Regular.ttf"));
+            using var stream = AssetLoader.Open(new Uri($"avares://FirmarPDF/Assets/Fonts/{name}-Regular.ttf"));
             return SKTypeface.FromStream(stream);
         })]);
 

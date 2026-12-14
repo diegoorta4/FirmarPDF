@@ -36,7 +36,7 @@ public sealed partial class MainView : UserControl
     private SignatureDialog? _signatureDialog;
     private TopLevel? _topLevel;
 
-    public MainView() : this(SignatureStore.DefaultFolder) { }
+    public MainView() : this(AppFolder.Default) { }
 
     /// <param name="folder">Where the signatures and the settings are kept.</param>
     public MainView(string folder)

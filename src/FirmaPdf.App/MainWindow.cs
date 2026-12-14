@@ -13,8 +13,8 @@ public sealed class MainWindow : Window
 
     public MainWindow(string? fileToOpen)
     {
-        Title = "FirmaPDF";
-        Icon = new WindowIcon(AssetLoader.Open(new Uri("avares://FirmaPDF/Assets/icon.ico")));
+        Title = "FirmarPDF";
+        Icon = new WindowIcon(AssetLoader.Open(new Uri("avares://FirmarPDF/Assets/icon.ico")));
         Width = 1200;
         Height = 820;
         MinWidth = 760;

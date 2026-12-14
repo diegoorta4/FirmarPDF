@@ -79,7 +79,7 @@ public sealed class Localizer : INotifyPropertyChanged
 
     private static Dictionary<string, string> Read(string code)
     {
-        using var stream = AssetLoader.Open(new Uri($"avares://FirmaPDF/Assets/Languages/{code}.json"));
+        using var stream = AssetLoader.Open(new Uri($"avares://FirmarPDF/Assets/Languages/{code}.json"));
         return JsonSerializer.Deserialize<Dictionary<string, string>>(stream)!;
     }
 }

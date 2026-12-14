@@ -35,11 +35,11 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          $version = (Get-Item publish/FirmaPDF.exe).VersionInfo.ProductVersion.Split('+')[0]
+          $version = (Get-Item publish/FirmarPDF.exe).VersionInfo.ProductVersion.Split('+')[0]
           if ("v$version" -ne $env:GITHUB_REF_NAME) { throw "The tag is $env:GITHUB_REF_NAME but the app says $version" }
-          $hash = (Get-FileHash publish/FirmaPDF.exe -Algorithm SHA256).Hash.ToLower()
+          $hash = (Get-FileHash publish/FirmarPDF.exe -Algorithm SHA256).Hash.ToLower()
           $notes = (Get-Content .github/release-notes.md -Raw -Encoding utf8) + "`n`nSHA-256: ``$hash```n"
           Set-Content notes.md $notes -Encoding utf8
-          gh release create $env:GITHUB_REF_NAME publish/FirmaPDF.exe LICENSE THIRD-PARTY-NOTICES.txt `
-            --draft --verify-tag --title "FirmaPDF $version" --notes-file notes.md
+          gh release create $env:GITHUB_REF_NAME publish/FirmarPDF.exe LICENSE THIRD-PARTY-NOTICES.txt `
+            --draft --verify-tag --title "FirmarPDF $version" --notes-file notes.md
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
