@@ -2,6 +2,7 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Controls.Platform;
+using Avalonia.Controls.Primitives;
 using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Media;
@@ -25,11 +26,21 @@ public sealed partial class MainView
     private const double SidePanelWidth = 310;
     private const string OpenIcon = "M1 3H6L8 5H15V14H1Z M3 7V12H13V7Z";
 
+    private static readonly List<Popup> OpenMenus = [];
+
     private IDisposable _openText = null!;
     private bool _shortBar;
     private bool _signaturesOpen;
     private bool _textOpen;
     private double _pinchZoom;
+    private Popup? _touchedMenu;
+
+    static MainView() => Popup.IsOpenProperty.Changed.AddClassHandler<Popup>((popup, e) =>
+    {
+        OpenMenus.Remove(popup);
+        // The tooltips are popups too, but they go away on their own.
+        if (e.GetNewValue<bool>() && popup.IsLightDismissEnabled) OpenMenus.Add(popup);
+    });
 
     /// <summary>Sends the app to the background. Set where the system has a back button.</summary>
     public static Action? Leave { get; set; }
@@ -163,7 +174,13 @@ public sealed partial class MainView
     // The back button undoes the last step, one at a time, and at the end leaves the app without closing it.
     private void OnBackRequested(object? sender, RoutedEventArgs e)
     {
-        if (Overlay.IsVisible) _cancelDialog?.Invoke();
+        // To slide from the edge, the finger has already closed the menu by touching outside it.
+        if ((_touchedMenu ?? OpenMenus.LastOrDefault(IsHere)) is { } menu)
+        {
+            menu.Close();
+            _touchedMenu = null;
+        }
+        else if (Overlay.IsVisible) _cancelDialog?.Invoke();
         else if (IsCompact && Sheet.IsVisible) CloseSheet();
         else if (Document.IsPlacing) Document.CancelPlacement();
         else if (Document.SelectedItem is not null) Document.ClearSelection();
@@ -171,6 +188,12 @@ public sealed partial class MainView
         else return;
         e.Handled = true;
     }
+
+    private void OnTouchStarted(object? sender, PointerPressedEventArgs e) => _touchedMenu = OpenMenus.LastOrDefault(IsHere);
+
+    private void OnTouchEnded(object? sender, PointerReleasedEventArgs e) => _touchedMenu = null;
+
+    private bool IsHere(Popup popup) => TopLevel.GetTopLevel(popup.PlacementTarget ?? popup) == _topLevel;
 
     // Keeps the text box above the on-screen keyboard.
     private void OnKeyboardChanged(object? sender, InputPaneStateEventArgs e)

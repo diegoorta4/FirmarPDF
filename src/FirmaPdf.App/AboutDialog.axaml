@@ -1,0 +1,40 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:l="using:FirmaPdf.App"
+             x:Class="FirmaPdf.App.AboutDialog"
+             Width="620">
+  <UserControl.Styles>
+    <!-- Thousands of lines: the list only creates the ones in view. -->
+    <Style Selector="ListBox#LicenseLines ListBoxItem">
+      <Setter Property="Padding" Value="0" />
+      <Setter Property="MinHeight" Value="0" />
+      <Setter Property="Focusable" Value="False" />
+      <Setter Property="IsHitTestVisible" Value="False" />
+    </Style>
+  </UserControl.Styles>
+  <Border Background="#2B2B2B" CornerRadius="10" Padding="20" BoxShadow="0 12 40 0 #80000000">
+    <Grid RowDefinitions="Auto,*,Auto" RowSpacing="14">
+      <StackPanel Spacing="2">
+        <TextBlock Text="FirmarPDF" FontSize="20" FontWeight="SemiBold" />
+        <TextBlock x:Name="VersionText" Foreground="#C8C8C8" />
+      </StackPanel>
+
+      <Panel Grid.Row="1">
+        <ScrollViewer x:Name="PrivacyPage">
+          <StackPanel Spacing="8" Margin="0,0,14,0">
+            <TextBlock Text="{l:T PrivacyTitle}" FontWeight="SemiBold" />
+            <TextBlock x:Name="PrivacyText" Text="{l:T PrivacyPolicy}" TextWrapping="Wrap" />
+            <SelectableTextBlock Text="diegoorta4 · https://github.com/diegoorta4/FirmarPDF/issues" TextWrapping="Wrap" Foreground="#C8C8C8" />
+          </StackPanel>
+        </ScrollViewer>
+        <ListBox x:Name="LicenseLines" IsVisible="False" MaxHeight="420" Background="#1E1E1E" CornerRadius="6" Padding="10"
+                 ScrollViewer.HorizontalScrollBarVisibility="Disabled" />
+      </Panel>
+
+      <DockPanel Grid.Row="2">
+        <Button x:Name="LicensesButton" Content="{l:T Licenses}" />
+        <Button x:Name="CloseButton" Classes="primary" Content="{l:T Close}" HorizontalAlignment="Right" />
+      </DockPanel>
+    </Grid>
+  </Border>
+</UserControl>

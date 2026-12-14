@@ -148,5 +148,11 @@
   "Yellow": "Amarillo",
   "LightGreen": "Verde claro",
   "DarkBlue": "Azul oscuro",
-  "Purple": "Púrpura"
+  "Purple": "Púrpura",
+  "About": "Acerca de FirmarPDF",
+  "Version": "Versión {0}",
+  "PrivacyTitle": "Política de privacidad",
+  "Licenses": "Licencias",
+  "Close": "Cerrar",
+  "PrivacyPolicy": "FirmarPDF no recoge, no envía y no comparte ningún dato tuyo. No se conecta a Internet y no tiene cuentas, anuncios ni seguimiento.\n\nEn este dispositivo solo se guardan el idioma que elijas y, si las creas, tu firma y tus iniciales, cifradas. Puedes borrarlas con la «✕» que hay junto a ellas.\n\nFirmarPDF solo lee los documentos y las fotos que tú abres, y no guarda copias de ellos. El documento firmado se guarda donde tú indiques.\n\nEn Windows puedes firmar con certificado. Solo se usa en ese momento y no se guarda. El PDF firmado lo incluye, normalmente con tu nombre y tu número de DNI.\n\nPara cualquier duda, abre una incidencia en la página del desarrollador. Es pública: no incluyas datos personales ni documentos."
 }

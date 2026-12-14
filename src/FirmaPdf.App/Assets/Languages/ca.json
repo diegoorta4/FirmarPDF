@@ -148,5 +148,11 @@
   "Yellow": "Groc",
   "LightGreen": "Verd clar",
   "DarkBlue": "Blau fosc",
-  "Purple": "Porpra"
+  "Purple": "Porpra",
+  "About": "Quant a FirmarPDF",
+  "Version": "Versió {0}",
+  "PrivacyTitle": "Política de privadesa",
+  "Licenses": "Llicències",
+  "Close": "Tanca",
+  "PrivacyPolicy": "FirmarPDF no recull, no envia i no comparteix cap dada teva. No es connecta a Internet i no té comptes, anuncis ni seguiment.\n\nEn aquest dispositiu només es desen l'idioma que triïs i, si les crees, la teva signatura i les teves inicials, xifrades. Les pots esborrar amb la «✕» que tenen al costat.\n\nFirmarPDF només llegeix els documents i les fotos que tu obres, i no en desa còpies. El document signat es desa on tu indiquis.\n\nAl Windows pots signar amb certificat. Només es fa servir en aquell moment i no es desa. El PDF signat l'inclou, normalment amb el teu nom i el teu número de DNI.\n\nPer a qualsevol dubte, obre una incidència a la pàgina del desenvolupador. És pública: no hi incloguis dades personals ni documents."
 }

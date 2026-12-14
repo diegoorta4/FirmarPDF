@@ -8,6 +8,8 @@
   <ItemGroup>
     <InternalsVisibleTo Include="FirmaPdf.Tests" />
     <AvaloniaResource Include="Assets\**" />
+    <AvaloniaResource Include="..\..\LICENSE" Link="Assets\LICENSE" />
+    <AvaloniaResource Include="..\..\THIRD-PARTY-NOTICES.txt" Link="Assets\THIRD-PARTY-NOTICES.txt" />
     <ProjectReference Include="..\FirmaPdf.Core\FirmaPdf.Core.csproj" />
   </ItemGroup>
 </Project>

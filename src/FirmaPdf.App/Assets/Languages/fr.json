@@ -148,5 +148,11 @@
   "Yellow": "Jaune",
   "LightGreen": "Vert clair",
   "DarkBlue": "Bleu foncé",
-  "Purple": "Violet"
+  "Purple": "Violet",
+  "About": "À propos de FirmarPDF",
+  "Version": "Version {0}",
+  "PrivacyTitle": "Politique de confidentialité",
+  "Licenses": "Licences",
+  "Close": "Fermer",
+  "PrivacyPolicy": "FirmarPDF ne collecte, n'envoie et ne partage aucune de vos données. L'application ne se connecte pas à Internet et n'a ni comptes, ni publicités, ni suivi.\n\nSeuls la langue choisie et, si vous les créez, votre signature et vos initiales, chiffrées, sont enregistrées sur cet appareil. Vous pouvez les supprimer avec le « ✕ » situé à côté.\n\nFirmarPDF lit uniquement les documents et les photos que vous ouvrez, et n'en garde aucune copie. Le document signé est enregistré où vous le souhaitez.\n\nSous Windows, vous pouvez signer avec un certificat. Il n'est utilisé qu'à ce moment-là et n'est pas enregistré. Le PDF signé le contient, généralement avec votre nom et votre numéro d'identité.\n\nPour toute question, ouvrez un ticket sur la page du développeur. Il est public : n'y mettez ni données personnelles ni documents."
 }

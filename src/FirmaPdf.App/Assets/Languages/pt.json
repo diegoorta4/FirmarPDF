@@ -148,5 +148,11 @@
   "Yellow": "Amarelo",
   "LightGreen": "Verde claro",
   "DarkBlue": "Azul escuro",
-  "Purple": "Roxo"
+  "Purple": "Roxo",
+  "About": "Acerca do FirmarPDF",
+  "Version": "Versão {0}",
+  "PrivacyTitle": "Política de privacidade",
+  "Licenses": "Licenças",
+  "Close": "Fechar",
+  "PrivacyPolicy": "O FirmarPDF não recolhe, não envia e não partilha nenhum dos seus dados. Não se liga à Internet e não tem contas, anúncios nem rastreio.\n\nNeste dispositivo só são guardados o idioma que escolher e, se as criar, a sua assinatura e as suas iniciais, cifradas. Pode eliminá-las com o «✕» ao lado.\n\nO FirmarPDF só lê os documentos e as fotografias que abrir, e não guarda cópias deles. O documento assinado é guardado onde indicar.\n\nNo Windows pode assinar com um certificado. Só é usado nesse momento e não é guardado. O PDF assinado inclui-o, normalmente com o seu nome e o número do seu documento de identificação.\n\nPara qualquer dúvida, abra uma questão na página do programador. É pública: não inclua dados pessoais nem documentos."
 }

@@ -2,6 +2,7 @@ using Android.App;
 using Android.Content;
 using Android.Content.PM;
 using Android.OS;
+using Android.Views;
 using Avalonia.Android;
 using FirmaPdf.App;
 
@@ -27,4 +28,10 @@ public sealed class MainActivity : AvaloniaMainActivity
         base.OnCreate(savedInstanceState);
         MainView.Leave = () => MoveTaskToBack(true);
     }
+
+    // Avalonia takes the key as one step back and then Android asks for another. Only Android's is kept.
+    public override bool DispatchKeyEvent(KeyEvent? e) =>
+        e?.KeyCode == Keycode.Back
+            ? e.Dispatch(this, Window?.DecorView.KeyDispatcherState, this)
+            : base.DispatchKeyEvent(e);
 }

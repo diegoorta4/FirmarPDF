@@ -2,6 +2,7 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
+using Avalonia.Interactivity;
 using Avalonia.Media.Imaging;
 using Avalonia.VisualTree;
 using FirmaPdf.App;
@@ -290,6 +291,87 @@ public sealed class MobileTests : IDisposable
         Assert.Equal(default, view.Scroller.Offset);
     }
 
+    [AvaloniaTheory]
+    [InlineData(320, 520)]
+    [InlineData(860, 360)]
+    [InlineData(1200, 820)]
+    public async Task The_privacy_policy_and_the_licences_can_be_read(int width, int height)
+    {
+        var (window, view) = await OpenAsync(width, height);
+        Tap(window, Center(view.LanguageButton, window));
+        await PumpAsync(400);
+        var menu = (MenuFlyout)view.LanguageButton.Flyout!;
+        Tap(window, Center(menu.Items.OfType<MenuItem>().Last(), window));
+        await PumpAsync(400);
+        var dialog = window.GetVisualDescendants().OfType<AboutDialog>().Single();
+        Assert.Contains("no recoge", dialog.PrivacyText.Text);
+        Assert.Matches(@"^Versión \d+\.\d+\.\d+$", dialog.VersionText.Text);
+        AssertVisible(dialog.CloseButton, window);
+        Capture(window, $"m-{width}-acerca");
+
+        Tap(window, Center(dialog.LicensesButton, window));
+        await PumpAsync(200);
+        Capture(window, $"m-{width}-licencias");
+        AssertVisible(dialog.CloseButton, window);
+        Assert.Contains(dialog.LicenseLines.Items, line => line is string text && text.StartsWith("AndroidX, Kotlin"));
+        Assert.True(dialog.LicenseLines.GetRealizedContainers().Count() < 100);
+
+        Tap(window, Center(dialog.CloseButton, window));
+        await PumpAsync(50);
+        Assert.False(view.Overlay.IsVisible);
+    }
+
+    [AvaloniaFact]
+    public async Task Back_closes_one_thing_at_a_time_and_leaves_at_the_end()
+    {
+        var left = 0;
+        MainView.Leave = () => left++;
+        var (window, view) = await OpenAsync(411, 860);
+        var menu = view.LanguageButton.Flyout!;
+        Tap(window, Center(view.LanguageButton, window));
+        await PumpAsync(400);
+        Assert.True(menu.IsOpen);
+        await BackAsync();
+        Assert.False(menu.IsOpen);
+
+        // The finger that slides in from the edge closes the menu before the system asks to go back.
+        Tap(window, Center(view.LanguageButton, window));
+        await PumpAsync(400);
+        window.TouchBegin(new Point(2, 600));
+        await PumpAsync(400);
+        Assert.False(menu.IsOpen);
+        await BackAsync();
+        Assert.Equal(0, left);
+
+        Tap(window, Center(view.SignaturesButton, window));
+        await PumpAsync(50);
+        Tap(window, Center(view.Signatures.Children[0], window));
+        await PumpAsync(200);
+        var dialog = window.GetVisualDescendants().OfType<SignatureDialog>().Single();
+        var palette = dialog.GetVisualDescendants().OfType<ColorButton>().First(b => b.IsEffectivelyVisible);
+        Tap(window, Center(palette, window));
+        await PumpAsync(400);
+        Assert.True(palette.Flyout!.IsOpen);
+        await BackAsync();
+        Assert.False(palette.Flyout.IsOpen);
+        Assert.True(view.Overlay.IsVisible);
+
+        await BackAsync();
+        Assert.False(view.Overlay.IsVisible);
+        Assert.True(view.Sheet.IsVisible);
+        await BackAsync();
+        Assert.False(view.Sheet.IsVisible);
+        Assert.Equal(0, left);
+        await BackAsync();
+        Assert.Equal(1, left);
+
+        async Task BackAsync()
+        {
+            window.RaiseEvent(new RoutedEventArgs(TopLevel.BackRequestedEvent));
+            await PumpAsync(400);
+        }
+    }
+
     [AvaloniaFact]
     public async Task Turning_the_screen_keeps_the_work()
     {
@@ -313,6 +395,7 @@ public sealed class MobileTests : IDisposable
     public void Dispose()
     {
         Device.IsTouch = false;
+        MainView.Leave = null;
         Directory.Delete(_folder, recursive: true);
         Assert.Empty(Localizer.Missing);
     }
@@ -340,7 +423,7 @@ public sealed class MobileTests : IDisposable
 
     private static double Scale(MainView view) => view.Document.Zoom * 96 / 72;
 
-    private static void Tap(Window window, Point point) => window.TouchEnd(window.TouchBegin(point), point);
+    internal static void Tap(Window window, Point point) => window.TouchEnd(window.TouchBegin(point), point);
 
     private static void Drag(Window window, Point from, Point to)
     {

@@ -103,6 +103,8 @@ public sealed partial class MainView : UserControl
         if (_topLevel is null) return;
         _topLevel.AddHandler(KeyDownEvent, OnShortcut, RoutingStrategies.Bubble);
         _topLevel.BackRequested += OnBackRequested;
+        _topLevel.AddHandler(PointerPressedEvent, OnTouchStarted, RoutingStrategies.Tunnel, handledEventsToo: true);
+        _topLevel.AddHandler(PointerReleasedEvent, OnTouchEnded, RoutingStrategies.Tunnel, handledEventsToo: true);
         if (_topLevel.InputPane is { } keyboard) keyboard.StateChanged += OnKeyboardChanged;
     }
 
@@ -112,6 +114,8 @@ public sealed partial class MainView : UserControl
         {
             _topLevel.RemoveHandler(KeyDownEvent, OnShortcut);
             _topLevel.BackRequested -= OnBackRequested;
+            _topLevel.RemoveHandler(PointerPressedEvent, OnTouchStarted);
+            _topLevel.RemoveHandler(PointerReleasedEvent, OnTouchEnded);
             if (_topLevel.InputPane is { } keyboard) keyboard.StateChanged -= OnKeyboardChanged;
         }
         base.OnDetachedFromVisualTree(e);
@@ -183,6 +187,15 @@ public sealed partial class MainView : UserControl
             item.Click += (_, _) => ChooseLanguage(language.Code);
             menu.Items.Add(item);
         }
+        menu.Items.Add(new Separator());
+        var about = new MenuItem();
+        Localizer.Bind(about, MenuItem.HeaderProperty, "About");
+        about.Click += async (_, _) =>
+        {
+            var dialog = new AboutDialog();
+            await ShowOverlayAsync(dialog, dialog.Result, dialog.Close);
+        };
+        menu.Items.Add(about);
         LanguageButton.Flyout = menu;
     }
 
