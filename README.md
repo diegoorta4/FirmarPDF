@@ -9,6 +9,10 @@
 Aplicación de escritorio para firmar documentos PDF. Todo se hace en tu ordenador: ningún archivo se sube a Internet.
 
 <p align="center">
+  <a href="https://apps.microsoft.com/detail/9nlbk9x5bkxt?mode=direct"><img src="https://get.microsoft.com/images/es%20dark.svg" alt="Descargar de Microsoft Store" width="200"></a>
+</p>
+
+<p align="center">
   <img src="store/capturas/es/1-documento.png" alt="FirmarPDF con un documento relleno y firmado" width="100%">
 </p>
 
@@ -18,7 +22,11 @@ Aplicación de escritorio para firmar documentos PDF. Todo se hace en tu ordenad
 
 ## Descargar
 
-Descarga `FirmarPDF.exe` desde [Releases](https://github.com/diegoorta4/FirmarPDF/releases). No hace falta instalar nada. Necesita Windows 10 u 11 de 64 bits.
+Instálala desde Microsoft Store: así se actualiza sola y Windows no muestra avisos al abrirla.
+
+<a href="https://apps.microsoft.com/detail/9nlbk9x5bkxt?mode=direct"><img src="https://get.microsoft.com/images/es%20dark.svg" alt="Descargar de Microsoft Store" width="200"></a>
+
+También puedes descargar `FirmarPDF.exe` desde [Releases](https://github.com/diegoorta4/FirmarPDF/releases), sin instalar nada. Necesita Windows 10 u 11 de 64 bits.
 
 ## Qué hace
 
@@ -106,6 +114,10 @@ Avalonia, PDFsharp 6.2 y PDFtoImage (MIT), PdfPig (Apache 2.0), PDFium y SkiaSha
 Desktop app for signing PDF documents. Everything happens on your computer: no file is uploaded to the Internet.
 
 <p align="center">
+  <a href="https://apps.microsoft.com/detail/9nlbk9x5bkxt?mode=direct"><img src="https://get.microsoft.com/images/en-us%20dark.svg" alt="Download from the Microsoft Store" width="200"></a>
+</p>
+
+<p align="center">
   <img src="store/capturas/en/1-documento.png" alt="FirmarPDF with a filled-in and signed document" width="100%">
 </p>
 
@@ -115,7 +127,11 @@ Desktop app for signing PDF documents. Everything happens on your computer: no f
 
 ## Download
 
-Get `FirmarPDF.exe` from [Releases](https://github.com/diegoorta4/FirmarPDF/releases). There is nothing to install. It needs 64-bit Windows 10 or 11.
+Install it from the Microsoft Store: that way it updates itself and Windows shows no warnings when you open it.
+
+<a href="https://apps.microsoft.com/detail/9nlbk9x5bkxt?mode=direct"><img src="https://get.microsoft.com/images/en-us%20dark.svg" alt="Download from the Microsoft Store" width="200"></a>
+
+You can also download `FirmarPDF.exe` from [Releases](https://github.com/diegoorta4/FirmarPDF/releases), with nothing to install. It needs 64-bit Windows 10 or 11.
 
 ## What it does
 
