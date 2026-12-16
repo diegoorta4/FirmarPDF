@@ -156,5 +156,7 @@
   "PrivacyTitle": "Política de privadesa",
   "Licenses": "Llicències",
   "Close": "Tanca",
+  "SupportProject": "Dona suport al projecte",
+  "SupportText": "FirmarPDF és gratuït, sense anuncis i de codi obert. Si et resulta útil, pots convidar-me a un cafè per PayPal o seguir la meva feina a LinkedIn i GitHub. Gràcies!",
   "PrivacyPolicy": "FirmarPDF no recull, no envia i no comparteix cap dada teva. No es connecta a Internet i no té comptes, anuncis ni seguiment.\n\nEn aquest dispositiu només es desen l'idioma que triïs i, si les crees, la teva signatura i les teves inicials, xifrades. Les pots esborrar amb la «✕» que tenen al costat.\n\nFirmarPDF només llegeix els documents i les fotos que tu obres, i no en desa còpies. El document signat es desa on tu indiquis.\n\nAl Windows pots signar amb certificat. Només es fa servir en aquell moment i no es desa. El PDF signat l'inclou, normalment amb el teu nom i el teu número de DNI.\n\nPer a qualsevol dubte, obre una incidència a la pàgina del desenvolupador. És pública: no hi incloguis dades personals ni documents."
 }

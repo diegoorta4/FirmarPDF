@@ -650,6 +650,33 @@ public sealed class InterfaceTests : IDisposable
     }
 
     [AvaloniaFact]
+    public async Task Support_link_opens_the_links_of_the_developer()
+    {
+        var view = new MainView(_folder);
+        var window = new Window { Width = 1200, Height = 820, Content = view };
+        window.Show();
+        await PumpAsync(100);
+        Assert.True(view.SupportLink.IsVisible);
+        Assert.Equal("Apoya el proyecto", view.SupportLink.Content);
+
+        Click(window, Center(view.SupportLink, window));
+        await PumpAsync(200);
+        var dialog = window.GetVisualDescendants().OfType<SupportDialog>().Single();
+        Capture(window, "24-apoyo");
+        Assert.Equal(
+            [
+                "https://www.linkedin.com/in/diego-orta-rodr%C3%ADguez-9a8a061a0/",
+                "https://github.com/diegoorta4",
+                "https://paypal.me/diegoorta4",
+            ],
+            dialog.Links.Select(link => ((Uri)link.Tag!).AbsoluteUri));
+
+        Click(window, Center(dialog.CloseButton, window));
+        await PumpAsync(100);
+        Assert.False(view.Overlay.IsVisible);
+    }
+
+    [AvaloniaFact]
     public async Task Damaged_file_shows_a_message()
     {
         var view = new MainView(_folder);

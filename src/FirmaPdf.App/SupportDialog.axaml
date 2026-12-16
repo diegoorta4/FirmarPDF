@@ -1,0 +1,21 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:l="using:FirmaPdf.App"
+             x:Class="FirmaPdf.App.SupportDialog"
+             Width="460">
+  <Border Background="#2B2B2B" CornerRadius="10" Padding="20" BoxShadow="0 12 40 0 #80000000">
+    <StackPanel Spacing="14">
+      <TextBlock Text="{l:T SupportProject}" FontSize="20" FontWeight="SemiBold" />
+      <TextBlock Text="{l:T SupportText}" TextWrapping="Wrap" />
+      <UniformGrid x:Name="LinkButtons" Rows="1" ColumnSpacing="8">
+        <Button Content="LinkedIn" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center"
+                Tag="https://www.linkedin.com/in/diego-orta-rodr%C3%ADguez-9a8a061a0/" />
+        <Button Content="GitHub" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center"
+                Tag="https://github.com/diegoorta4" />
+        <Button Content="PayPal" Classes="primary" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center"
+                Tag="https://paypal.me/diegoorta4" />
+      </UniformGrid>
+      <Button x:Name="CloseButton" Content="{l:T Close}" HorizontalAlignment="Right" />
+    </StackPanel>
+  </Border>
+</UserControl>

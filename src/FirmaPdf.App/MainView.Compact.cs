@@ -81,6 +81,13 @@ public sealed partial class MainView
             if (Math.Abs(before.Width - now.Width) > 1) Dispatcher.UIThread.Post(FitWidth);
         };
         CertificatePanel.IsVisible = !Device.IsAndroid;
+        // Google Play does not allow paying outside of it, so the donation link waits for its own update there.
+        SupportLink.IsVisible = !Device.IsAndroid;
+        SupportLink.Click += async (_, _) =>
+        {
+            var dialog = new SupportDialog();
+            await ShowOverlayAsync(dialog, dialog.Result, dialog.Close);
+        };
         if (Application.Current?.TryGetFeature<IActivatableLifetime>() is { } lifetime)
             lifetime.Activated += async (_, e) =>
             {

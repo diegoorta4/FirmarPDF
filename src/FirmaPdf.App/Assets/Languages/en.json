@@ -156,5 +156,7 @@
   "PrivacyTitle": "Privacy policy",
   "Licenses": "Licenses",
   "Close": "Close",
+  "SupportProject": "Support the project",
+  "SupportText": "FirmarPDF is free, ad-free and open source. If you find it useful, you can buy me a coffee through PayPal or follow my work on LinkedIn and GitHub. Thank you!",
   "PrivacyPolicy": "FirmarPDF does not collect, send or share any of your data. It does not connect to the Internet and has no accounts, ads or tracking.\n\nOnly the language you choose and, if you create them, your signature and initials are stored on this device. The signature and initials are encrypted. You can delete them with the \"✕\" next to them.\n\nFirmarPDF only reads the documents and photos that you open, and keeps no copies of them. The signed document is saved where you choose.\n\nOn Windows you can sign with a certificate. It is only used at that moment and is not stored. The signed PDF includes it, usually with your name and ID number.\n\nIf you have any questions, open an issue on the developer's page. Issues are public: do not include personal data or documents."
 }

@@ -156,5 +156,7 @@
   "PrivacyTitle": "Datenschutzerklärung",
   "Licenses": "Lizenzen",
   "Close": "Schließen",
+  "SupportProject": "Projekt unterstützen",
+  "SupportText": "FirmarPDF ist kostenlos, werbefrei und Open Source. Wenn es dir nützt, kannst du mir über PayPal einen Kaffee spendieren oder meine Arbeit auf LinkedIn und GitHub verfolgen. Danke!",
   "PrivacyPolicy": "FirmarPDF erhebt, sendet und teilt keine deiner Daten. Die App stellt keine Verbindung zum Internet her und hat keine Konten, keine Werbung und kein Tracking.\n\nAuf diesem Gerät werden nur die gewählte Sprache und, falls du sie erstellst, deine Unterschrift und deine Initialen verschlüsselt gespeichert. Du kannst sie mit dem „✕“ daneben löschen.\n\nFirmarPDF liest nur die Dokumente und Fotos, die du öffnest, und behält keine Kopien davon. Das unterschriebene Dokument wird dort gespeichert, wo du es möchtest.\n\nUnter Windows kannst du mit einem Zertifikat signieren. Es wird nur in diesem Moment verwendet und nicht gespeichert. Das signierte PDF enthält es, meist mit deinem Namen und deiner Ausweisnummer.\n\nBei Fragen eröffne ein Issue auf der Seite des Entwicklers. Es ist öffentlich: Gib keine persönlichen Daten oder Dokumente an."
 }
