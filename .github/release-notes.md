@@ -2,7 +2,8 @@
 
 ### Novedades
 
-- **Firma con certificado digital:** usa uno instalado en Windows, el del DNI electrónico o un archivo `.p12` o `.pfx`. El documento queda firmado en el formato europeo PAdES. Está en el panel de la izquierda, en «Firmar con certificado…».
+- **Apoya el proyecto:** abajo a la derecha hay un enlace nuevo que abre una ventana con mi LinkedIn, mi GitHub y mi PayPal. FirmarPDF sigue siendo gratis y sin anuncios; si te resulta útil, puedes invitarme a un café.
+- **Privacidad y licencias:** en el menú del idioma, «Acerca de FirmarPDF» muestra la versión, la política de privacidad y las licencias de la app y de lo que incluye.
 
 ### Cómo instalarla
 
@@ -21,7 +22,8 @@ Un PDF que ya tiene una firma con certificado no se puede firmar otra vez, porqu
 
 ### English
 
-- **Sign with a digital certificate:** use one installed in Windows, the one on an electronic ID card, or a `.p12` or `.pfx` file. The document is signed in the European PAdES format. You will find it in the left panel, under "Sign with certificate…".
+- **Support the project:** at the bottom right there is a new link that opens a window with my LinkedIn, GitHub and PayPal. FirmarPDF is still free and ad-free; if you find it useful, you can buy me a coffee.
+- **Privacy and licences:** in the language menu, "About FirmarPDF" shows the version, the privacy policy and the licences of the app and of what it includes.
 
 The easiest way is the Microsoft Store: it updates itself and Windows shows no warnings.
 
